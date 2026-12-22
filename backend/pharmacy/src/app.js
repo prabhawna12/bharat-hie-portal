@@ -84,6 +84,7 @@ app.use('/api', async (req, res, next) => {
 app.use('/api', require('./routes/clinical'));
 app.use('/api', require('./routes/pharmacy'));
 app.use('/api', require('./routes/reports'));
+app.use('/api', require('./routes/care'));
 
 // Development-only: trigger scheduled jobs manually for testing.
 app.post('/api/dev/jobs/:name', (req, res, next) => {
