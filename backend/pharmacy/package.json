@@ -1,0 +1,40 @@
+{
+  "name": "bharat-hie-pharmacy",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bharat HIE - Pharmacy Management Module (PWA + Express + PostgreSQL + Redis)",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:seed": "node scripts/seed.js",
+    "db:reset": "node scripts/migrate.js --reset && node scripts/seed.js",
+    "db:embedded": "node scripts/embedded-pg.js",
+    "keys:generate": "node scripts/generate-keys.js",
+    "test": "node --test --test-concurrency=1 tests/api.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "bullmq": "^6.9.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "ioredis": "^6.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.12.1",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^19.0.0-beta.20",
+    "supertest": "^7.3.2"
+  }
+}

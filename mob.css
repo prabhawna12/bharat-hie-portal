@@ -1,0 +1,70 @@
+/* ===== Phone and small tablet: the portal behaves like the citizen app ===== */
+.mtab{display:none}
+@media(max-width:760px){
+ html:not(#_):not(#__) body{padding-bottom:calc(74px + env(safe-area-inset-bottom));padding-top:62px}
+ html{scroll-padding-top:70px}
+ /* app bar */
+ html:not(#_):not(#__) body .lx-hdr{position:fixed!important;top:0;left:0;right:0;z-index:60;background:#fff!important;box-shadow:0 1px 0 #E1E8F2!important}
+ html:not(#_):not(#__) body .lx-hdr .lx-util,html:not(#_):not(#__) body .lx-hdr .lx-nav,html:not(#_):not(#__) body .lx-hdr .lx-pill.sm{display:none!important}
+ html:not(#_):not(#__) body .lx-hdr .lx-main{padding-block:10px!important;min-height:0!important}
+ html:not(#_):not(#__) body .lx-brand .brand-logo{width:40px!important;height:40px!important}
+ /* menu sheet: the full header opens as a page above the tab bar */
+ html.mob-menu:not(#_):not(#__) body{overflow:hidden}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr{position:fixed!important;inset:0 0 calc(66px + env(safe-area-inset-bottom)) 0;overflow:auto;z-index:95;display:flex;flex-direction:column}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-util{display:flex!important;flex-direction:column;align-items:stretch!important;gap:10px!important;order:2;padding:16px!important;border-top:1px solid #E1E8F2}
+ html.mob-menu:not(#_):not(#__) body .lx-util>*{width:100%!important;max-width:none!important;min-height:48px}
+ html.mob-menu:not(#_):not(#__) body .lx-util .lx-sp{display:none}
+ html.mob-menu:not(#_):not(#__) body .lx-util .lx-txt{border:1px solid #DCE3EE;border-radius:12px;justify-content:center}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-main{order:1}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-nav{display:flex!important;flex-direction:column;align-items:stretch;gap:0;order:3;padding:0 16px 16px}
+ html.mob-menu:not(#_):not(#__) body .lx-nav>button,html.mob-menu:not(#_):not(#__) body .lx-more>button{text-align:left;padding:14px 4px!important;border-bottom:1px solid #EEF2F7;font-size:18px!important;width:100%}
+ html.mob-menu:not(#_):not(#__) body .lx-more{display:flex;flex-direction:column}
+ html.mob-menu:not(#_):not(#__) body .lx-more .more-menu{position:static!important;box-shadow:none!important;border:0!important;padding:0 0 0 12px!important}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .demo-bar{order:4}
+ /* bottom tab bar */
+ .mtab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:100;background:#fff;border-top:1px solid #E1E8F2;padding:6px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(6,26,58,.06)}
+ .mtab button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;font:inherit;font-size:12.5px;color:#5D6D82;padding:6px 0;min-height:52px;cursor:pointer}
+ .mtab button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .mtab button[aria-current="page"]{color:#0057B8;font-weight:700}
+ .mtab button.find i{width:46px;height:46px;margin-top:-22px;border-radius:50%;background:#0057B8;display:grid;place-items:center;box-shadow:0 8px 18px rgba(0,87,184,.35)}
+ .mtab button.find svg{stroke:#fff}
+ /* floating buttons sit above the tab bar */
+ html:not(#_):not(#__) body .fab-sos{bottom:calc(84px + env(safe-area-inset-bottom))!important;left:12px!important}
+ html:not(#_):not(#__) body .fab-chat{bottom:calc(84px + env(safe-area-inset-bottom))!important;right:12px!important;padding:12px!important}
+ html:not(#_):not(#__) body .fab-chat>b{display:none}
+ html:not(#_):not(#__) body .fab-chat>span{font-size:22px;line-height:1}
+ html:not(#_):not(#__) body .sos-btn{width:52px!important;height:52px!important;font-size:14px!important}
+ /* app-like content */
+ html:not(#_):not(#__) body .filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-inline:-16px;padding-inline:16px}
+ html:not(#_):not(#__) body .filters::-webkit-scrollbar{display:none}
+ html:not(#_):not(#__) body .filters .chip{flex:none;white-space:nowrap}
+ html:not(#_):not(#__) body .ss-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+ html:not(#_):not(#__) body .ss-tile{min-height:128px!important;padding:12px 6px!important;gap:8px!important;border-radius:16px!important}
+ html:not(#_):not(#__) body .ss-tile .ic{width:62px!important;height:62px!important}
+ html:not(#_):not(#__) body .ss-tile .ic svg,html:not(#_):not(#__) body .ss-tile .ic img{width:36px!important;height:36px!important}
+ html:not(#_):not(#__) body .ss-tile b{font-size:16.2px!important}@media(max-width:560px){html body .ss-tile{padding-left:4px!important;padding-right:4px!important}html body .ss-tile b{letter-spacing:-.02em!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:manual!important}}
+ html:not(#_):not(#__) body .demo-bar .top-in{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+ html:not(#_):not(#__) body .demo-bar .top-in>*{flex:none}
+ html:not(#_):not(#__) body .demo-bar .top-in::-webkit-scrollbar{display:none}
+ html:not(#_):not(#__) body .tabs,html:not(#_):not(#__) body [role="tablist"]{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+ html:not(#_):not(#__) body .tabs>*,html:not(#_):not(#__) body [role="tablist"]>*{flex:none}
+ html:not(#_):not(#__) body .crumbs{display:none}
+ html:not(#_):not(#__) body .bx-cap-m{margin:0}
+ html:not(#_):not(#__) body footer.bf .bf-top-in{padding-block:32px}
+}
+@media(max-width:760px){
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-main{flex-wrap:wrap!important}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-nav{flex-basis:100%;width:100%;order:5;padding:8px 0 0!important}
+ html.mob-menu:not(#_):not(#__) body .lx-util>*{height:48px!important;min-height:48px!important;border-radius:12px!important;padding:0 14px!important;box-sizing:border-box;flex:none!important}
+ html.mob-menu:not(#_):not(#__) body .lx-util .who{height:auto!important;padding:4px 0!important}
+ html.mob-menu:not(#_):not(#__) body .lx-util .lx-search input{height:46px}
+ html:not(#_):not(#__) body .demo-bar,html:not(#_):not(#__) body .lx-panel{position:static!important;top:auto!important}
+}
+@media(max-width:760px){
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-main{height:auto!important;max-height:none!important;flex:none!important;align-items:flex-start!important}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .lx-util{flex:none!important}
+ html.mob-menu:not(#_):not(#__) body .lx-nav>button{width:100%!important;box-shadow:none!important}
+ html:not(#_):not(#__) body .lx-hdr .demo-bar{display:none!important}
+ html.mob-menu:not(#_):not(#__) body .lx-hdr .demo-bar{display:block!important}
+}
+@media(max-width:760px){html:not(#_):not(#__) body .lx-hdr>.ticker{display:none!important}}

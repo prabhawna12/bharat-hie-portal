@@ -1,0 +1,23 @@
+# OS / editor
+.DS_Store
+*.log
+Thumbs.db
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Secrets & local env (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Backend runtime data
+backend/pharmacy/storage/
+backend/pharmacy/.embedded-pg/
+backend/pharmacy/certs/
+backend/pharmacy/coverage/
+
+# Build / misc
+dist/
+tmp/

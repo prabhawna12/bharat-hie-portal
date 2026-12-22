@@ -1,0 +1,944 @@
+{
+"ctx": {
+"IN": {
+"lg": "hi",
+"c": [
+"Ayushman Arogya Mandir",
+"आयुष्मान आरोग्य मंदिर"
+],
+"d": [
+"Indian",
+"भारतीय"
+],
+"w": [
+"ASHAs",
+"आशा कार्यकर्ता"
+]
+},
+"GB": {
+"lg": "en",
+"c": [
+"GP surgery"
+],
+"d": [
+"person in the UK"
+],
+"w": [
+"community nurses and health visitors"
+]
+},
+"US": {
+"lg": "en",
+"c": [
+"community health center"
+],
+"d": [
+"American"
+],
+"w": [
+"community health workers"
+]
+},
+"NG": {
+"lg": "en",
+"c": [
+"primary health care centre"
+],
+"d": [
+"Nigerian"
+],
+"w": [
+"community health extension workers"
+]
+},
+"AE": {
+"lg": "ar",
+"c": [
+"primary healthcare centre",
+"مركز الرعاية الصحية الأولية"
+],
+"d": [
+"resident of the UAE",
+"مقيم في الإمارات"
+],
+"w": [
+"home healthcare teams",
+"فرق الرعاية الصحية المنزلية"
+]
+},
+"SA": {
+"lg": "ar",
+"c": [
+"primary health care centre",
+"مركز الرعاية الصحية الأولية"
+],
+"d": [
+"resident of Saudi Arabia",
+"مقيم في المملكة"
+],
+"w": [
+"home health care teams",
+"فرق الرعاية الصحية المنزلية"
+]
+},
+"BD": {
+"lg": "bn",
+"c": [
+"community clinic",
+"কমিউনিটি ক্লিনিক"
+],
+"d": [
+"Bangladeshi",
+"বাংলাদেশি"
+],
+"w": [
+"community health care providers",
+"কমিউনিটি হেলথ কেয়ার প্রোভাইডার"
+]
+},
+"NP": {
+"lg": "ne",
+"c": [
+"health post",
+"स्वास्थ्य चौकी"
+],
+"d": [
+"Nepali",
+"नेपाली"
+],
+"w": [
+"female community health volunteers",
+"महिला सामुदायिक स्वास्थ्य स्वयंसेविका"
+]
+},
+"LK": {
+"lg": "si",
+"c": [
+"Primary Medical Care Unit",
+"ප්‍රාථමික වෛද්‍ය සත්කාර ඒකකය"
+],
+"d": [
+"Sri Lankan",
+"ශ්‍රී ලාංකිකයා"
+],
+"w": [
+"public health midwives",
+"පවුල් සෞඛ්‍ය සේවිකාවන්"
+]
+},
+"KE": {
+"lg": "sw",
+"c": [
+"dispensary or health centre",
+"zahanati au kituo cha afya"
+],
+"d": [
+"Kenyan",
+"Mkenya"
+],
+"w": [
+"community health promoters",
+"wahamasishaji wa afya ya jamii"
+]
+}
+},
+"names": {
+"GB": {
+"phc": [
+"GP surgeries (NHS general practice)"
+],
+"asha": [
+"Community nurses & health visitors"
+],
+"bpo": [
+"NHS 111 helpline"
+],
+"clinic": [
+"GP practices & walk-in centres"
+],
+"doctors": [
+"GPs & hospital consultants"
+],
+"pharmacy": [
+"Community pharmacies"
+],
+"lab": [
+"NHS pathology services"
+],
+"govhosp": [
+"NHS hospitals (trusts)"
+],
+"pvthosp": [
+"Private & independent hospitals"
+],
+"amb": [
+"Ambulance service (999)"
+],
+"scheme": [
+"NHS & private health insurance"
+],
+"abha": [
+"NHS number"
+],
+"immun": [
+"NHS vaccinations"
+],
+"matru": [
+"Maternity & health visiting"
+],
+"blood": [
+"NHS Blood and Transplant"
+]
+},
+"US": {
+"phc": [
+"Community health centers"
+],
+"asha": [
+"Community health workers"
+],
+"bpo": [
+"Nurse advice lines"
+],
+"clinic": [
+"Primary care & urgent care clinics"
+],
+"doctors": [
+"Physicians & specialists"
+],
+"pharmacy": [
+"Pharmacies"
+],
+"lab": [
+"Clinical laboratories"
+],
+"govhosp": [
+"Public & VA hospitals"
+],
+"pvthosp": [
+"Private & nonprofit hospitals"
+],
+"amb": [
+"Ambulance / EMS (911)"
+],
+"scheme": [
+"Medicare, Medicaid & insurance"
+],
+"abha": [
+"Patient ID & health record"
+],
+"immun": [
+"Immunization records"
+],
+"matru": [
+"Maternal & child health (WIC)"
+],
+"blood": [
+"Blood centers"
+]
+},
+"NG": {
+"phc": [
+"Primary Health Care centres"
+],
+"asha": [
+"Community Health Extension Workers (CHEW)"
+],
+"bpo": [
+"Health helplines"
+],
+"clinic": [
+"Clinics & health centres"
+],
+"doctors": [
+"Doctors & specialists"
+],
+"pharmacy": [
+"Pharmacies & patent medicine stores"
+],
+"lab": [
+"Medical laboratories"
+],
+"govhosp": [
+"General & teaching hospitals"
+],
+"pvthosp": [
+"Private & mission hospitals"
+],
+"amb": [
+"Ambulance (112)"
+],
+"scheme": [
+"NHIA health insurance"
+],
+"abha": [
+"National health ID"
+],
+"immun": [
+"Routine immunization"
+],
+"matru": [
+"Maternal & child health"
+],
+"blood": [
+"Blood banks"
+]
+},
+"AE": {
+"phc": [
+"Primary healthcare centres",
+"مراكز الرعاية الصحية الأولية"
+],
+"asha": [
+"Home healthcare teams",
+"فرق الرعاية الصحية المنزلية"
+],
+"bpo": [
+"Health authority call centres",
+"مراكز اتصال الجهات الصحية"
+],
+"clinic": [
+"Clinics & polyclinics",
+"العيادات والمجمعات الطبية"
+],
+"doctors": [
+"Doctors & specialists",
+"الأطباء والاستشاريون"
+],
+"pharmacy": [
+"Pharmacies",
+"الصيدليات"
+],
+"lab": [
+"Medical laboratories",
+"المختبرات الطبية"
+],
+"govhosp": [
+"Government hospitals",
+"المستشفيات الحكومية"
+],
+"pvthosp": [
+"Private hospitals",
+"المستشفيات الخاصة"
+],
+"amb": [
+"Ambulance (998)",
+"الإسعاف (998)"
+],
+"scheme": [
+"Health insurance",
+"التأمين الصحي"
+],
+"abha": [
+"Emirates ID health record",
+"السجل الصحي بالهوية الإماراتية"
+],
+"immun": [
+"Vaccination records",
+"سجلات التطعيم"
+],
+"matru": [
+"Mother & child care",
+"رعاية الأم والطفل"
+],
+"blood": [
+"Blood donation centres",
+"مراكز التبرع بالدم"
+]
+},
+"SA": {
+"phc": [
+"Primary health care centres",
+"مراكز الرعاية الصحية الأولية"
+],
+"asha": [
+"Home health care",
+"الرعاية الصحية المنزلية"
+],
+"bpo": [
+"MOH call centre (937)",
+"مركز اتصال وزارة الصحة (937)"
+],
+"clinic": [
+"Polyclinics & clinics",
+"المجمعات الطبية والعيادات"
+],
+"doctors": [
+"Doctors & consultants",
+"الأطباء والاستشاريون"
+],
+"pharmacy": [
+"Pharmacies",
+"الصيدليات"
+],
+"lab": [
+"Medical laboratories",
+"المختبرات الطبية"
+],
+"govhosp": [
+"Ministry of Health hospitals",
+"مستشفيات وزارة الصحة"
+],
+"pvthosp": [
+"Private hospitals",
+"المستشفيات الخاصة"
+],
+"amb": [
+"Saudi Red Crescent (997)",
+"الهلال الأحمر السعودي (997)"
+],
+"scheme": [
+"Health insurance",
+"التأمين الصحي"
+],
+"abha": [
+"Unified health record (Sehhaty)",
+"الملف الصحي الموحد (صحتي)"
+],
+"immun": [
+"Vaccination records",
+"سجلات التطعيم"
+],
+"matru": [
+"Mother & child care",
+"رعاية الأم والطفل"
+],
+"blood": [
+"Blood banks",
+"بنوك الدم"
+]
+},
+"BD": {
+"phc": [
+"Community clinics & Upazila health complexes",
+"কমিউনিটি ক্লিনিক ও উপজেলা স্বাস্থ্য কমপ্লেক্স"
+],
+"asha": [
+"Community health care providers (CHCP)",
+"কমিউনিটি হেলথ কেয়ার প্রোভাইডার (সিএইচসিপি)"
+],
+"bpo": [
+"Health helpline (Shasthyo Batayon 16263)",
+"স্বাস্থ্য বাতায়ন ১৬২৬৩"
+],
+"clinic": [
+"Clinics & chambers",
+"ক্লিনিক ও চেম্বার"
+],
+"doctors": [
+"Doctors & specialists",
+"ডাক্তার ও বিশেষজ্ঞ"
+],
+"pharmacy": [
+"Pharmacies",
+"ফার্মেসি"
+],
+"lab": [
+"Diagnostic centres",
+"ডায়াগনস্টিক সেন্টার"
+],
+"govhosp": [
+"Government hospitals (district & upazila)",
+"সরকারি হাসপাতাল (জেলা ও উপজেলা)"
+],
+"pvthosp": [
+"Private hospitals & clinics",
+"বেসরকারি হাসপাতাল ও ক্লিনিক"
+],
+"amb": [
+"Ambulance (999)",
+"অ্যাম্বুলেন্স (৯৯৯)"
+],
+"scheme": [
+"Health protection schemes",
+"স্বাস্থ্য সুরক্ষা কর্মসূচি"
+],
+"abha": [
+"Health ID",
+"হেলথ আইডি"
+],
+"immun": [
+"EPI vaccination",
+"ইপিআই টিকাদান"
+],
+"matru": [
+"Maternal & child welfare centres",
+"মা ও শিশু কল্যাণ কেন্দ্র"
+],
+"blood": [
+"Blood banks",
+"ব্লাড ব্যাংক"
+]
+},
+"NP": {
+"phc": [
+"Health posts & primary health care centres",
+"स्वास्थ्य चौकी र प्राथमिक स्वास्थ्य केन्द्र"
+],
+"asha": [
+"Female community health volunteers (FCHV)",
+"महिला सामुदायिक स्वास्थ्य स्वयंसेविका"
+],
+"bpo": [
+"Health helpline",
+"स्वास्थ्य हेल्पलाइन"
+],
+"clinic": [
+"Clinics & polyclinics",
+"क्लिनिक र पोलिक्लिनिक"
+],
+"doctors": [
+"Doctors & specialists",
+"डाक्टर र विशेषज्ञ"
+],
+"pharmacy": [
+"Pharmacies",
+"फार्मेसी"
+],
+"lab": [
+"Laboratories",
+"प्रयोगशाला"
+],
+"govhosp": [
+"Government hospitals",
+"सरकारी अस्पताल"
+],
+"pvthosp": [
+"Private hospitals",
+"निजी अस्पताल"
+],
+"amb": [
+"Ambulance (102)",
+"एम्बुलेन्स (१०२)"
+],
+"scheme": [
+"Health insurance (Health Insurance Board)",
+"स्वास्थ्य बीमा (स्वास्थ्य बीमा बोर्ड)"
+],
+"abha": [
+"Health ID",
+"स्वास्थ्य परिचय"
+],
+"immun": [
+"National immunization programme",
+"राष्ट्रिय खोप कार्यक्रम"
+],
+"matru": [
+"Safe motherhood services",
+"सुरक्षित मातृत्व सेवा"
+],
+"blood": [
+"Blood banks",
+"रक्त सञ्चार केन्द्र"
+]
+},
+"LK": {
+"phc": [
+"Primary Medical Care Units (PMCU)",
+"ප්‍රාථමික වෛද්‍ය සත්කාර ඒකක"
+],
+"asha": [
+"Public health midwives",
+"පවුල් සෞඛ්‍ය සේවිකාවන්"
+],
+"bpo": [
+"Health helpline",
+"සෞඛ්‍ය උපකාරක ඇමතුම"
+],
+"clinic": [
+"Clinics & dispensaries",
+"සායන සහ බෙහෙත් ශාලා"
+],
+"doctors": [
+"Doctors & consultants",
+"වෛද්‍යවරු සහ විශේෂඥයින්"
+],
+"pharmacy": [
+"Pharmacies",
+"ෆාමසි"
+],
+"lab": [
+"Medical laboratories",
+"වෛද්‍ය රසායනාගාර"
+],
+"govhosp": [
+"Government hospitals",
+"රජයේ රෝහල්"
+],
+"pvthosp": [
+"Private hospitals",
+"පෞද්ගලික රෝහල්"
+],
+"amb": [
+"Suwa Seriya ambulance (1990)",
+"සුව සැරිය ගිලන් රථ (1990)"
+],
+"scheme": [
+"Health insurance & welfare schemes",
+"සෞඛ්‍ය රක්ෂණ සහ සුබසාධන යෝජනා ක්‍රම"
+],
+"abha": [
+"Personal health number",
+"පුද්ගලික සෞඛ්‍ය අංකය"
+],
+"immun": [
+"EPI vaccination (MOH office)",
+"එන්නත් (සෞඛ්‍ය වෛද්‍ය නිලධාරී කාර්යාලය)"
+],
+"matru": [
+"Maternal & child clinics",
+"මාතෘ සහ ළමා සායන"
+],
+"blood": [
+"Blood banks",
+"රුධිර බැංකු"
+]
+},
+"KE": {
+"phc": [
+"Dispensaries & health centres (Level 2–3)",
+"Zahanati na vituo vya afya (ngazi 2–3)"
+],
+"asha": [
+"Community health promoters (CHP)",
+"Wahamasishaji wa afya ya jamii (CHP)"
+],
+"bpo": [
+"Health helplines",
+"Nambari za msaada wa afya"
+],
+"clinic": [
+"Clinics & medical centres",
+"Kliniki na vituo vya matibabu"
+],
+"doctors": [
+"Doctors & specialists",
+"Madaktari na wataalamu"
+],
+"pharmacy": [
+"Pharmacies (chemists)",
+"Maduka ya dawa"
+],
+"lab": [
+"Medical laboratories",
+"Maabara za kitabibu"
+],
+"govhosp": [
+"County & national referral hospitals",
+"Hospitali za rufaa za kaunti na kitaifa"
+],
+"pvthosp": [
+"Private & mission hospitals",
+"Hospitali binafsi na za misheni"
+],
+"amb": [
+"Ambulance (999 / 112)",
+"Ambulensi (999 / 112)"
+],
+"scheme": [
+"Social Health Authority (SHA)",
+"Mamlaka ya Afya ya Jamii (SHA)"
+],
+"abha": [
+"Health ID",
+"Kitambulisho cha afya"
+],
+"immun": [
+"KEPI vaccination",
+"Chanjo za KEPI"
+],
+"matru": [
+"Maternal & child health",
+"Afya ya mama na mtoto"
+],
+"blood": [
+"Blood transfusion centres",
+"Vituo vya damu"
+]
+}
+},
+"counts": {
+"IN": {
+"phc": [
+31882,
+"primary health centres (plus 6,359 CHCs and 1.69 lakh sub-centres)",
+"Health Dynamics of India 2022-23, MoHFW"
+],
+"govhosp": [
+714,
+"district hospitals (plus 1,340 sub-divisional hospitals)",
+"Health Dynamics of India 2022-23, MoHFW"
+],
+"training": [
+362,
+"medical colleges",
+"Health Dynamics of India 2022-23, MoHFW"
+]
+},
+"MY": {
+"govhosp": [
+139,
+"Ministry of Health hospitals",
+"Ministry of Health Malaysia, Health Facility Statistics 2024"
+],
+"phc": [
+1131,
+"Klinik Kesihatan (plus 1,656 rural clinics)",
+"Ministry of Health Malaysia figures, reported 2026"
+]
+},
+"ID": {
+"phc": [
+10268,
+"Puskesmas (4,252 with inpatient care)",
+"Kemenkes, Indonesia Health Profile 2024"
+],
+"govhosp": [
+3155,
+"hospitals in total (public and private)",
+"BPS Statistik Indonesia 2024 (2023 data)"
+]
+},
+"SA": {
+"govhosp": [
+292,
+"Ministry of Health hospitals",
+"GASTAT Services Statistics 2025"
+],
+"phc": [
+2177,
+"primary healthcare centres",
+"GASTAT Services Statistics 2025"
+],
+"amb": [
+515,
+"Red Crescent ambulance centres",
+"GASTAT Services Statistics 2025"
+]
+},
+"AE": {
+"govhosp": [
+34,
+"government hospitals",
+"Published UAE hospital count, 2021"
+],
+"pvthosp": [
+87,
+"private hospitals",
+"Published UAE hospital count, 2021"
+]
+},
+"GB": {
+"phc": [
+6172,
+"GP practices in England",
+"BMA analysis of NHS England data, Feb 2026"
+],
+"clinic": [
+6172,
+"GP practices in England",
+"BMA analysis of NHS England data, Feb 2026"
+]
+},
+"US": {
+"govhosp": [
+1123,
+"government hospitals (913 state and local, 210 federal)",
+"AHA Fast Facts on U.S. Hospitals 2026 (FY2024)"
+],
+"pvthosp": [
+4208,
+"non-government community hospitals (2,984 not-for-profit, 1,224 for-profit)",
+"AHA Fast Facts on U.S. Hospitals 2026 (FY2024)"
+],
+"hfr": [
+6100,
+"hospitals in total",
+"AHA Fast Facts on U.S. Hospitals 2026 (FY2024)"
+]
+},
+"BD": {
+"phc": [
+13926,
+"community clinics",
+"Health Sector Reform Commission report, 2025"
+],
+"govhosp": [
+420,
+"Upazila health complexes",
+"Bangladesh Health Facility Survey 2017"
+]
+},
+"NP": {
+"phc": [
+3775,
+"health posts (plus 188 primary health care centres)",
+"DoHS Annual Report 2078/79 (2021/22)"
+],
+"govhosp": [
+192,
+"public hospitals",
+"DoHS Annual Report 2078/79 (2021/22)"
+],
+"pvthosp": [
+2155,
+"non-public health facilities",
+"DoHS Annual Report 2078/79 (2021/22)"
+]
+},
+"LK": {
+"phc": [
+580,
+"Primary Medical Care Units",
+"Parliament of Sri Lanka, as of 31.12.2024"
+],
+"govhosp": [
+1208,
+"government health institutions (including 580 PMCUs)",
+"Parliament of Sri Lanka, as of 31.12.2024"
+]
+},
+"KE": {
+"phc": [
+"11,000+",
+"Level 2 facilities (dispensaries and clinics)",
+"KNBS data, reported Oct 2025"
+],
+"hfr": [
+16713,
+"operational health facilities",
+"Kenya Economic Survey 2026 (2025 data)"
+]
+},
+"NG": {
+"phc": [
+26711,
+"primary health care facilities (20,206 operational)",
+"CISD, State of Primary Healthcare in Nigeria"
+]
+}
+},
+"mini": {
+"hi": {
+"360° care for every {d}": "हर {d} के लिए 360° देखभाल",
+"Open 24×7 only": "केवल 24×7 खुले",
+"open 24×7 ({0})": "24×7 खुले ({0})",
+"in {0}, rank {1} of 36": "{0} में, 36 में से {1}वाँ स्थान",
+"Data not available": "डेटा उपलब्ध नहीं",
+"Change language": "भाषा बदलें",
+"WHO News": "WHO समाचार",
+"Admin": "एडमिन",
+"Updated": "अपडेट",
+"Service providers": "सेवा प्रदाता",
+"Primary health care network": "प्राथमिक स्वास्थ्य सेवा नेटवर्क",
+"Real data from official registries, all 36 districts": "आधिकारिक रजिस्ट्री का असली डेटा, सभी 36 ज़िले",
+"facilities in Maharashtra": "महाराष्ट्र में सुविधाएँ",
+"Linked to the citizen's ABHA health card": "नागरिक के ABHA हेल्थ कार्ड से जुड़ा",
+"Govt health centres: {0}": "सरकारी स्वास्थ्य केंद्र: {0}",
+"Hospitals: {0}": "अस्पताल: {0}",
+"Clinics & doctors: {0}": "क्लिनिक और डॉक्टर: {0}",
+"{0} · National Health Authority facility registry": "{0} · राष्ट्रीय स्वास्थ्य प्राधिकरण सुविधा रजिस्ट्री",
+"Helplines and live directions": "हेल्पलाइन और लाइव दिशा",
+"primary health centres (plus 6,359 CHCs and 1.69 lakh sub-centres)": "प्राथमिक स्वास्थ्य केंद्र (साथ में 6,359 CHC और 1.69 लाख उप-केंद्र)",
+"district hospitals (plus 1,340 sub-divisional hospitals)": "ज़िला अस्पताल (साथ में 1,340 उप-मंडलीय अस्पताल)",
+"medical colleges": "मेडिकल कॉलेज"
+},
+"ar": {
+"360° care for every {d}": "رعاية 360° لكل {d}",
+"Open 24×7 only": "المفتوحة 24×7 فقط",
+"open 24×7 ({0})": "مفتوحة 24×7 ({0})",
+"in {0}, rank {1} of 36": "في {0}، المرتبة {1} من 36",
+"Change language": "تغيير اللغة",
+"WHO News": "أخبار منظمة الصحة العالمية",
+"Admin": "المسؤول",
+"Updated": "آخر تحديث",
+"Service providers": "مقدمو الخدمة",
+"Primary health care network": "شبكة الرعاية الصحية الأولية",
+"Linked to the citizen's National Health ID health card": "مرتبط بالبطاقة الصحية والهوية الصحية الوطنية للمواطن",
+"National Health ID": "الهوية الصحية الوطنية",
+"Helplines and live directions": "خطوط المساعدة والاتجاهات المباشرة",
+"Ministry of Health hospitals": "مستشفيات وزارة الصحة",
+"primary healthcare centres": "مراكز الرعاية الصحية الأولية",
+"Red Crescent ambulance centres": "مراكز إسعاف الهلال الأحمر",
+"government hospitals": "المستشفيات الحكومية",
+"private hospitals": "المستشفيات الخاصة"
+},
+"bn": {
+"360° care for every {d}": "প্রত্যেক {d}-এর জন্য ৩৬০° যত্ন",
+"Open 24×7 only": "শুধু ২৪×৭ খোলা",
+"open 24×7 ({0})": "২৪×৭ খোলা ({0})",
+"in {0}, rank {1} of 36": "{0}-এ, ৩৬-এর মধ্যে {1}তম",
+"Change language": "ভাষা পরিবর্তন",
+"WHO News": "WHO সংবাদ",
+"Admin": "অ্যাডমিন",
+"Updated": "হালনাগাদ",
+"Service providers": "সেবাদাতা",
+"Primary health care network": "প্রাথমিক স্বাস্থ্যসেবা নেটওয়ার্ক",
+"Linked to the citizen's National Health ID health card": "নাগরিকের জাতীয় হেলথ আইডি কার্ডের সাথে যুক্ত",
+"National Health ID": "জাতীয় হেলথ আইডি",
+"Helplines and live directions": "হেল্পলাইন ও সরাসরি দিকনির্দেশ",
+"community clinics": "কমিউনিটি ক্লিনিক",
+"Upazila health complexes": "উপজেলা স্বাস্থ্য কমপ্লেক্স"
+},
+"ne": {
+"360° care for every {d}": "हरेक {d} का लागि ३६०° हेरचाह",
+"Open 24×7 only": "२४×७ खुला मात्र",
+"open 24×7 ({0})": "२४×७ खुला ({0})",
+"in {0}, rank {1} of 36": "{0} मा, ३६ मध्ये {1} औं",
+"Change language": "भाषा बदल्नुहोस्",
+"WHO News": "WHO समाचार",
+"Admin": "प्रशासक",
+"Updated": "अद्यावधिक",
+"Service providers": "सेवा प्रदायक",
+"Primary health care network": "प्राथमिक स्वास्थ्य सेवा सञ्जाल",
+"Linked to the citizen's National Health ID health card": "नागरिकको राष्ट्रिय स्वास्थ्य परिचय कार्डसँग जोडिएको",
+"National Health ID": "राष्ट्रिय स्वास्थ्य परिचय",
+"Helplines and live directions": "हेल्पलाइन र प्रत्यक्ष दिशा",
+"health posts (plus 188 primary health care centres)": "स्वास्थ्य चौकी (साथै १८८ प्राथमिक स्वास्थ्य केन्द्र)",
+"public hospitals": "सार्वजनिक अस्पताल",
+"non-public health facilities": "गैरसरकारी स्वास्थ्य संस्था"
+},
+"si": {
+"360° care for every {d}": "සෑම {d} සඳහාම 360° රැකවරණය",
+"Open 24×7 only": "පැය 24 විවෘත ඒවා පමණක්",
+"open 24×7 ({0})": "පැය 24 විවෘත ({0})",
+"in {0}, rank {1} of 36": "{0} හි, 36 න් {1} වන ස්ථානය",
+"Change language": "භාෂාව වෙනස් කරන්න",
+"WHO News": "WHO පුවත්",
+"Admin": "පරිපාලක",
+"Updated": "යාවත්කාලීන",
+"Service providers": "සේවා සපයන්නන්",
+"Primary health care network": "ප්‍රාථමික සෞඛ්‍ය සේවා ජාලය",
+"Linked to the citizen's National Health ID health card": "පුරවැසියාගේ ජාතික සෞඛ්‍ය හැඳුනුම් කාඩ්පතට සම්බන්ධයි",
+"National Health ID": "ජාතික සෞඛ්‍ය හැඳුනුම",
+"Helplines and live directions": "උපකාරක ඇමතුම් සහ සජීවී මඟ",
+"Primary Medical Care Units": "ප්‍රාථමික වෛද්‍ය සත්කාර ඒකක",
+"government health institutions (including 580 PMCUs)": "රජයේ සෞඛ්‍ය ආයතන (ප්‍රාථමික වෛද්‍ය සත්කාර ඒකක 580 ඇතුළුව)",
+"Prime Minister": "අග්‍රාමාත්‍ය",
+"President": "ජනාධිපති",
+"More": "තවත්",
+"Head of Government": "රජයේ ප්‍රධානියා"
+},
+"sw": {
+"360° care for every {d}": "Huduma kamili ya 360° kwa kila {d}",
+"Open 24×7 only": "Vilivyo wazi saa 24 pekee",
+"open 24×7 ({0})": "wazi saa 24 ({0})",
+"in {0}, rank {1} of 36": "katika {0}, nafasi ya {1} kati ya 36",
+"Change language": "Badilisha lugha",
+"WHO News": "Habari za WHO",
+"Admin": "Msimamizi",
+"Updated": "Imesasishwa",
+"Service providers": "Watoa huduma",
+"Primary health care network": "Mtandao wa huduma za afya ya msingi",
+"Linked to the citizen's National Health ID health card": "Imeunganishwa na kitambulisho cha kitaifa cha afya cha raia",
+"National Health ID": "Kitambulisho cha kitaifa cha afya",
+"Helplines and live directions": "Nambari za msaada na maelekezo ya moja kwa moja",
+"Level 2 facilities (dispensaries and clinics)": "vituo vya ngazi ya 2 (zahanati na kliniki)",
+"operational health facilities": "vituo vya afya vinavyofanya kazi",
+"Prime Minister": "Waziri Mkuu",
+"President": "Rais",
+"More": "Zaidi",
+"Head of Government": "Mkuu wa Serikali"
+}
+}
+}
