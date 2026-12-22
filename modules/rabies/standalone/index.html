@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NRCP · Standalone</title><link rel="stylesheet" href="../assets/css/nrcp.css"></head>
+<body><main id="nrcp-root"></main>
+<script src="../assets/js/nrcp-core.js"></script><script src="../assets/js/nrcp-ui.js"></script>
+<script>
+(function(){
+var db=NRCPCore.newState(),root=document.getElementById("nrcp-root");
+var actor={id:"arc-facility",name:"Medical Officer",role:"FACILITY",facility:"District Anti-Rabies Clinic"};
+var api={csrf:"",get:function(){return Promise.resolve({view:NRCPCore.project(db,actor,new Date().toISOString().slice(0,10))});},post:function(url,body){var op=url.split("/").pop(),r;if(op==="assess")r=NRCPCore.assess(body,new Date().toISOString().slice(0,10));else r=NRCPCore.apply(db,actor,op,body,{now:new Date().toISOString()});NRCPCore.refreshStatuses(db,new Date().toISOString().slice(0,10));return Promise.resolve({result:r,view:NRCPCore.project(db,actor,new Date().toISOString().slice(0,10))});}};
+var ui=NRCPUI.mount(root,api,actor,{cases:[],kpis:{total:0,completed:0,missed:0,completionRate:0,dueThisWeek:0}});ui.render();
+})();
+</script></body></html>

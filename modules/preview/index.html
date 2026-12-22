@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Services · Bharat HIE</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#0f2440; --muted:#5b6b82;
+    --line:#e3e9f2; --brand:#0d6b63; --brand2:#124e8c; --accent:#f0b429;
+    --chip:#eef4fb; --ok:#0d6b63; --shadow:0 1px 2px rgba(16,40,74,.06),0 8px 24px rgba(16,40,74,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  /* top bar */
+  .top{background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff}
+  .top .wrap{display:flex;align-items:center;gap:14px;padding:16px 20px}
+  .top .logo{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:20px}
+  .top h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  .top .sub{font-size:12px;opacity:.85;margin-top:1px}
+  .top .back{margin-left:auto;font-size:13px;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);cursor:pointer}
+  .top .back:hover{background:rgba(255,255,255,.24)}
+  /* hub */
+  .hero{padding:34px 0 10px}
+  .hero h2{font-size:26px;margin:0 0 6px}
+  .hero p{color:var(--muted);margin:0;max-width:720px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding:22px 0 40px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;display:flex;flex-direction:column;gap:8px}
+  .tile:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,40,74,.08),0 16px 36px rgba(16,40,74,.14)}
+  .tile .ic{width:44px;height:44px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:23px}
+  .tile h3{margin:4px 0 0;font-size:16px}
+  .tile .tag{color:var(--muted);font-size:13px;flex:1}
+  .tile .cat{font-size:11px;font-weight:600;color:var(--brand);text-transform:uppercase;letter-spacing:.5px}
+  .tile .go{font-size:13px;color:var(--brand2);font-weight:600;margin-top:4px}
+  /* detail */
+  .detail{padding:26px 0 60px;display:none}
+  .dhead{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .dhead .ic{width:60px;height:60px;border-radius:16px;background:var(--chip);display:grid;place-items:center;font-size:32px;flex:none}
+  .dhead h2{margin:0;font-size:24px}
+  .dhead .cat{font-size:12px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+  .dhead .tag{color:var(--muted);margin:6px 0 0;max-width:760px}
+  .notice{display:flex;gap:10px;align-items:flex-start;background:#fff8e6;border:1px solid #f3e0a8;color:#7a5b00;border-radius:12px;padding:12px 14px;margin:22px 0 4px;font-size:13.5px}
+  .notice b{color:#5a4400}
+  .sec{margin-top:28px}
+  .sec h4{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 12px;font-weight:700}
+  .feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+  .feat b{display:block;font-size:14.5px;margin-bottom:2px}
+  .feat span{color:var(--muted);font-size:13px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;box-shadow:var(--shadow)}
+  .arr{color:var(--muted);font-weight:700}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .stat{background:linear-gradient(135deg,#0d6b63,#124e8c);color:#fff;border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  .stat .n{font-size:24px;font-weight:800;line-height:1}
+  .stat .l{font-size:12.5px;opacity:.9;margin-top:6px}
+  .badges{display:flex;flex-wrap:wrap;gap:7px}
+  .badge{background:var(--chip);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:5px 11px;font-size:12.5px}
+  .foot{color:var(--muted);font-size:12px;text-align:center;padding:26px 0 40px}
+  @media(max-width:560px){.hero h2{font-size:22px}.dhead h2{font-size:21px}}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="wrap">
+      <div class="logo">🇮🇳</div>
+      <div>
+        <h1>Bharat HIE · Health Services</h1>
+        <div class="sub">Health Information Exchange — service modules</div>
+      </div>
+      <div class="back" id="backBtn" style="display:none" onclick="goHub()">← All services</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- HUB -->
+    <section id="hub">
+      <div class="hero">
+        <h2>Service modules</h2>
+        <p>Each module is an end-to-end service flow. Select one to see its capabilities, workflow and the roles it serves. The full interactive workspace opens once its backend service is connected.</p>
+      </div>
+      <div class="grid" id="hubGrid"></div>
+    </section>
+
+    <!-- DETAIL -->
+    <section class="detail" id="detail"></section>
+  </div>
+
+  <div class="foot">Bharat HIE Portal · Service preview · Sample data, for demonstration</div>
+
+<script>
+const MODULES = {
+  ainutrition:{icon:"🥗",name:"AI Nutrition Calculator",cat:"Nutrition",tag:"Nutrition assessment and personalised meal planning — from a dietary assessment to a usable day-by-day plan.",
+    feats:[["Nutrition assessment","Capture intake, anthropometry and targets; compute energy and nutrient needs."],["Personalised meal plans","Turn targets into a practical day plan with portions."],["Clinician sign-in","Role-based access for counsellors and facilities."],["Progress tracking","Follow a citizen's plan and adherence over time."]],
+    flow:["Assess","Compute needs","Build plan","Track","Review"],stats:[["Needs","Energy + nutrients"],["Output","Day-by-day plan"]],tech:["FastAPI","SQLAlchemy","React","TypeScript"]},
+  mindcare:{icon:"🧠",name:"MindCare — Mental Wellness",cat:"Mental health",tag:"A mental-wellness and care platform aligned to the objectives of NMHP, DMHP and Tele-MANAS. Independent; not an official Government of India application.",
+    feats:[["Wellbeing support","Self-help, screening and guided care pathways."],["Care coordination","Connect citizens to counselling and follow-up."],["Programme-aligned","Designed around NMHP / DMHP / Tele-MANAS goals."],["Multi-role","Citizen, counsellor and administrator views."]],
+    flow:["Screen","Support","Refer","Follow-up"],stats:[["Aligned to","Tele-MANAS"],["Focus","Early support"]],tech:["Python","PostgreSQL","React"]},
+  anemia:{icon:"🩸",name:"Anemia & Nutrition",cat:"Nutrition",tag:"Helps women with anaemia, their nutritionists and health workers turn food advice into everyday meals. Interface in English, Hindi and Marathi.",
+    feats:[["Anaemia tracking","Record haemoglobin status and follow progress."],["Food-to-meal advice","Turn clinical advice into practical, local meals."],["AI recipe assistant","Server-side assistant suggests recipes to meet targets."],["Health-worker view","Nutritionists and workers manage a caseload."]],
+    flow:["Assess","Advise","Plan meals","Follow-up"],stats:[["Languages","EN · HI · MR"],["For","Women + workers"]],tech:["React","Django REST","PostgreSQL"]},
+  matrujyoti:{icon:"🤰",name:"MatruJyoti — Maternal Care",cat:"Maternal & child",tag:"Maternal and child-health companion for expecting and new mothers and the frontline workers who support them.",
+    feats:[["Pregnancy journey","Track ANC visits, milestones and reminders."],["Child health","Immunisation and growth follow-up after birth."],["Frontline support","Workers manage mothers in their area."],["Multilingual","Designed for local-language use."]],
+    flow:["Register","ANC visits","Delivery","Child care"],stats:[["Covers","Mother + child"],["Focus","ANC + immunisation"]],tech:["React","TypeScript","Vite"]},
+  envhealth:{icon:"🌫️",name:"Environmental Health",cat:"Public health",tag:"Air, heat and water: alerts and what to do, for families, health workers and officials. English, Hindi and Marathi.",
+    feats:[["Air · heat · water alerts","Location alerts with clear, actionable guidance."],["Interactive maps","MapLibre maps of conditions and advisories."],["Advice by audience","Guidance for families, workers and officials."],["Multilingual","EN · HI · MR, one app for all."]],
+    flow:["Sense","Alert","Advise","Act"],stats:[["Covers","Air · Heat · Water"],["Languages","EN · HI · MR"]],tech:["FastAPI","PostgreSQL","React","MapLibre"]},
+  meddelivery:{icon:"🛵",name:"Medicine Delivery at Doorstep",cat:"Pharmacy",tag:"Customers order medicines, a pharmacist checks and packs, a delivery partner fulfils, and the customer follows the delivery live.",
+    feats:[["Order medicines","Browse and order from a catalogue."],["Pharmacist check","Verify and pack before dispatch."],["Live tracking","Follow the delivery in real time."],["Partner fulfilment","Delivery partner workflow end to end."]],
+    flow:["Order","Verify","Pack","Deliver","Track"],stats:[["Roles","Customer · Pharmacist · Partner"],["Tracking","Live"]],tech:["Django","PostgreSQL","React"]},
+  agri:{icon:"🌾",name:"Krishi Salah — Agriculture Advisory",cat:"Allied / livelihood",tag:"Farmers report crop problems and get expert answers. Also covers government schemes, weather, mandi prices, a knowledge library and approved solutions.",
+    feats:[["Ask an expert","Farmers report crop problems; experts respond."],["Schemes & prices","Government schemes, weather and mandi prices."],["Knowledge library","Guides and an approved-solution bank."],["Dashboards","Charts and trends for officers."]],
+    flow:["Report","Expert review","Advice","Resolve"],stats:[["Covers","Crops · Schemes · Prices"],["Name","Krishi Salah"]],tech:["Spring Boot","MySQL","React","Recharts"]},
+  nadcp:{icon:"🐄",name:"NADCP — Animal Disease Control",cat:"One Health / veterinary",tag:"Bovine brucellosis (Brucella S19) vaccination under the National Animal Disease Control Programme: vet, admin, lab and farmer apps with surveillance and certificates.",
+    feats:[["Animal registry","Register and track vaccinated livestock."],["Vaccination & inventory","Record doses; manage vaccine stock."],["Surveillance","Sero-monitoring and One-Health alerts."],["HIE integration","FHIR R4; Bharat Pashudhan / IDSP in demo mode."]],
+    flow:["Register","Vaccinate","Monitor","Certify"],stats:[["Client apps","4"],["Domain modules","4"],["Standard","FHIR R4"]],tech:["Node 20","FHIR R4","PWA"]},
+  dental:{icon:"🦷",name:"DentalCare Portal",cat:"Clinical care",tag:"End-to-end dental healthcare with five role-based apps on one backend — citizen, clinic desk, screening, district dashboard and admin.",
+    feats:[["Citizen portal","Find clinics (gov/private, PM-JAY), hold & book slots, records, FDI chart."],["Clinic desk","Calendar, check-in, encounters, treatment plans, consent, auto-billing."],["Screening app","Offline-first DMFT/caries capture with auto-sync and referral."],["District dashboard","KPIs, coverage, referral completion, clinic map."]],
+    flow:["Find clinic","Book slot","Treat","Bill","Follow-up"],stats:[["Role apps","5"],["Dental chart","FDI 11–48"],["Scheme","PM-JAY"]],tech:["Spring Boot","PostGIS","React","PWA"]},
+  birthdeath:{icon:"📜",name:"Birth & Death Registration",cat:"Civil registration",tag:"Report births, deaths and stillbirths, track applications, verify at a Registrar Desk, and issue QR-verifiable certificates. Demonstration only — not an official CRS service.",
+    feats:[["Report events","Births, deaths and stillbirths with full detail."],["Registrar desk","Verify and approve applications."],["QR certificates","Issue QR-verifiable sample certificates."],["Application tracking","Follow status from report to issue."]],
+    flow:["Report","Track","Verify","Issue"],stats:[["Events","Birth · Death · Stillbirth"],["Certificate","QR-verifiable"]],tech:["Flask","SQLite/DB"]},
+  govhosp:{icon:"🏥",name:"Government Hospitals",cat:"Clinical care",tag:"Free treatment, OPD token, beds and discharge — built on the Maharashtra public health facility registry.",
+    feats:[["Find a hospital","Search the public facility registry."],["OPD token","Take a token and manage the queue."],["Admission & beds","Track admission, treatment and bed status."],["Hospital dashboard","Operational view for the facility."]],
+    flow:["Find","OPD token","Admit","Treat","Discharge"],stats:[["Facilities","3,623"],["Hospital-level","1,201"],["PHCs","2,422"]],tech:["Flask","Facility registry (MH)"]},
+  meddir:{icon:"💊",name:"Medicine Directory",cat:"Pharmacy",tag:"Search medicines and their listed uses, browse NLEM 2022, compare generic alternatives, check PHC stock, find pharmacies and keep a private medicine cabinet.",
+    feats:[["Know your medicine","Search a medicine and its listed uses."],["NLEM 2022","Browse the National List of Essential Medicines."],["Generic savings","Compare generic alternatives and prices."],["PHC stock & cabinet","Check PHC stock; keep a private cabinet."]],
+    flow:["Search","Understand","Compare","Locate"],stats:[["List","NLEM 2022"],["Find","Pharmacies by district"]],tech:["Flask","Full-stack"]},
+  stemcell:{icon:"🧬",name:"Stem Cell Labs",cat:"Diagnostics / labs",tag:"Cord blood and stem cell laboratories with three portals — Citizen, Laboratory and Admin — covering registration, licensing and verification.",
+    feats:[["Citizen portal","Discover and engage with registered labs."],["Laboratory portal","Registration, profile, licence and document upload."],["Admin verification","Approve, reject, suspend or reactivate labs."],["Role-based access","Secure login per portal."]],
+    flow:["Register","Submit licence","Verify","Operate"],stats:[["Portals","3"],["Focus","Cord blood labs"]],tech:["Flask","Role-based auth"]},
+  pharmacy:{icon:"🏪",name:"Pharmacy Management",cat:"Pharmacy",tag:"Prescriptions, medicine orders, inventory (FEFO), GST and scheme billing and district monitoring — with Citizen, Doctor, Pharmacist and District Officer dashboards. EN/HI/MR.",
+    feats:[["Prescriptions & orders","From prescription to fulfilled order."],["Inventory (FEFO)","First-expiry-first-out stock control."],["GST & scheme billing","Billing including scheme claims."],["District monitoring","Officer dashboard across facilities."]],
+    flow:["Prescribe","Order","Dispense","Bill","Monitor"],stats:[["Dashboards","4"],["Billing","GST + scheme"],["Languages","EN · HI · MR"]],tech:["Express 5","PostgreSQL","PWA","Redis"]},
+  mypet:{icon:"🐾",name:"My Pet Health & Care",cat:"Allied / livelihood",tag:"Owners keep a pet's vaccinations, visits and reminders. Vets see a record only after the owner approves. Reviewed articles in English, Hindi and Marathi.",
+    feats:[["Pet health record","Vaccinations, visits and reminders in one place."],["Owner-controlled sharing","A vet sees a record only after owner approval."],["Reminders","Timely vaccination and visit reminders."],["Reviewed content","Admin-published articles, EN/HI/MR."]],
+    flow:["Add pet","Record care","Approve vet","Follow reminders"],stats:[["Consent","Owner-approved"],["Languages","EN · HI · MR"]],tech:["Node 20","PostgreSQL"]},
+  liveaarti:{icon:"🪔",name:"Live Aarti & Temple Directory",cat:"Community",tag:"Live aarti and darshan from official temple streams, today's aarti timings, and a temple directory for all 36 districts of Maharashtra. Six citizen screens in Marathi, Hindi and English.",
+    feats:[["Live aarti & darshan","Streams from official temple sources."],["Aarti timings","Today's timings at a glance."],["Temple directory","All 36 districts of Maharashtra."],["Temple desk & admin","Desk and administration panels."]],
+    flow:["Browse","Watch live","Find temple","Plan darshan"],stats:[["Districts","36"],["Citizen screens","6"],["Languages","MR · HI · EN"]],tech:["Express","PostgreSQL","PWA"]}
+};
+const ORDER=["govhosp","meddir","pharmacy","meddelivery","dental","mindcare","matrujyoti","anemia","ainutrition","envhealth","birthdeath","stemcell","nadcp","agri","mypet","liveaarti"];
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hubCard(k){const m=MODULES[k];return `<div class="tile" onclick="goMod('${k}')">
+  <div class="ic">${m.icon}</div>
+  <div class="cat">${esc(m.cat)}</div>
+  <h3>${esc(m.name)}</h3>
+  <div class="tag">${esc(m.tag.split('. ')[0].replace(/\.$/,''))}.</div>
+  <div class="go">View module →</div></div>`;}
+
+function renderHub(){
+  document.getElementById('hubGrid').innerHTML=ORDER.map(hubCard).join('');
+  document.getElementById('hub').style.display='';
+  document.getElementById('detail').style.display='none';
+  document.getElementById('backBtn').style.display='none';
+  window.scrollTo(0,0);
+}
+function renderMod(k){
+  const m=MODULES[k];if(!m){renderHub();return;}
+  const feats=m.feats.map(f=>`<div class="feat"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+  const flow=m.flow.map((s,i)=>`${i?'<span class="arr">→</span>':''}<span class="step">${esc(s)}</span>`).join('');
+  const stats=m.stats.map(s=>`<div class="stat"><div class="n">${esc(s[1])}</div><div class="l">${esc(s[0])}</div></div>`).join('');
+  const tech=m.tech.map(t=>`<span class="badge">${esc(t)}</span>`).join('');
+  document.getElementById('detail').innerHTML=`
+    <div class="dhead">
+      <div class="ic">${m.icon}</div>
+      <div><div class="cat">${esc(m.cat)}</div><h2>${esc(m.name)}</h2><p class="tag">${esc(m.tag)}</p></div>
+    </div>
+    <div class="notice">🛈&nbsp;<div><b>Preview.</b> This shows the module's capabilities and flow. The full interactive workspace opens here once its backend service is connected. Data shown in the live workspace is sample data for demonstration.</div></div>
+    <div class="sec"><h4>Key capabilities</h4><div class="feats">${feats}</div></div>
+    <div class="sec"><h4>Service flow</h4><div class="flow">${flow}</div></div>
+    <div class="sec"><h4>At a glance</h4><div class="stats">${stats}</div></div>
+    <div class="sec"><h4>Built with</h4><div class="badges">${tech}</div></div>`;
+  document.getElementById('hub').style.display='none';
+  document.getElementById('detail').style.display='block';
+  document.getElementById('backBtn').style.display='block';
+  window.scrollTo(0,0);
+}
+function goMod(k){history.replaceState(null,'','?mod='+k);renderMod(k);}
+function goHub(){history.replaceState(null,'','./');renderHub();}
+const q=new URLSearchParams(location.search).get('mod');
+if(q&&MODULES[q])renderMod(q);else renderHub();
+</script>
+</body>
+</html>

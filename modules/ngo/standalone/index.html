@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NGO Workspace (Bharat HIE)</title><link rel="stylesheet" href="../assets/css/ngo.css"></head>
+<body><main id="ngo-root" aria-live="polite"></main>
+<script src="../assets/js/ngo-core.js"></script><script src="../assets/js/ngo-ui.js"></script>
+<script>
+(function(){
+  "use strict";
+  var root=document.getElementById("ngo-root");
+  var db=NGOCore.newState();
+  var actor={role:"PLATFORM_ADMIN",name:"Programme Administrator",orgId:null};
+  function now(){return new Date().toISOString();}
+  function state(){return NGOCore.projectFor(db,actor);}
+  var api={
+    get:function(url){
+      if(url==="/api/state")return Promise.resolve(state());
+      if(url==="/api/audit/verify")return Promise.resolve({ok:true,verified:true,entries:(db.audit||[]).length});
+      return Promise.resolve({});
+    },
+    post:function(url,body){
+      if(url.indexOf("/api/ops/")===0){
+        var op=decodeURIComponent(url.split("/").pop());
+        try{var r=NGOCore.apply(db,actor,op,body||{},{now:now()});return Promise.resolve(r);}
+        catch(e){return Promise.reject(e);}
+      }
+      return Promise.resolve({});
+    }
+  };
+  NGOUI.mount({root:root,api:api,user:actor,state:state(),onLogout:function(){location.reload();}});
+})();
+</script></body></html>
