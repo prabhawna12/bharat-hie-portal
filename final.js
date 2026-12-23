@@ -18,7 +18,7 @@
     '[data-a="jump"][data-j="contact"]{display:none!important}',
     ".bf-help,.bf-bt .sp+span{display:none!important}",
     ".bx-k3,#home-stats,.stats{display:none!important}",
-    "#services .sec-h,#services .filters,#lg-mine{display:none!important}",
+    "#services .sec-h,#services .filters,#lg-mine,.i1-bar{display:none!important}",
     ".hfaq{padding:28px 0 8px}.hfaq h2{margin:4px 0 6px}.hfaq .faq-grp{margin:16px 0 6px;font-size:15px;color:#14213D}",
     ".hfaq .faq-search{margin:10px 0 4px}",".al-top{padding-top:26px}","@media(max-width:560px){html body .ss-tile b.ss-long{font-size:12px!important}}"
   ].join("");
