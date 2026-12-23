@@ -114,12 +114,14 @@
       var svc = R.querySelector("#services"); if (!svc) return h;
       var hmain = svc.parentElement;
       R.querySelectorAll(".bx-k3,.stats").forEach(function (e) { e.remove(); });
-      var faq = document.createElement("template"); faq.innerHTML = faqHtml();
-      /* modules first: pull the services block (and its wrapper) to the very top */
+      /* modules: pull the services block (and its wrapper) up, above the rest */
       var top = document.createElement("div"); top.className = "hgrid al-top"; var inner = document.createElement("div"); inner.className = "hmain"; top.appendChild(inner);
-      inner.appendChild(svc); inner.appendChild(faq.content);
+      inner.appendChild(svc);
       R.insertBefore(top, R.firstChild);
-      /* hero (PM photo banner) stays at the very top, above the modules */
+      /* WHO news + Chief Minister: move up to just below the hero, above the modules */
+      var cm = R.querySelector(".cmb"); if (cm) R.insertBefore(cm, top);
+      var who = R.querySelector(".lx-panel"); if (who) R.insertBefore(who, cm || top);
+      /* hero (PM photo banner) stays at the very top */
       var hero = R.querySelector(".bx-photo"); if (hero) R.insertBefore(hero, R.firstChild);
       if (hmain && !hmain.children.length) { var g = hmain.closest(".hgrid"); if (g && g !== top) g.remove(); }
       return tpl.innerHTML;
