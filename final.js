@@ -77,16 +77,7 @@
     [/\s*·\s*(?:demo|Demo|DEMO)\b(?![-\w])/g, ""],
     [/\b(?:Demo|DEMO) (?=[A-Z0-9])/g, ""],
     [/डेमो\s*·\s*/g, ""],
-    [/Prototype for discussion · Demonstration data/g, ""],
-    [/Demonstration build with sample data\.?\s*/gi, ""],
-    [/No real citizen records are shown\.?\s*/gi, ""],
-    [/Demo figures are simulated for the pilot\.?\s*/gi, ""],
-    [/Demo form\.\s*/g, ""],
-    [/\s*\bin (?:this|the) demo\b/gi, ""],
-    [/\s*\bfor (?:this|the) demo\b/gi, ""],
-    [/\s*\(synthetic\)/gi, ""],
-    [/\bsimulated for the pilot\b\.?/gi, ""],
-    [/\s*·?\s*\bsample data\b/gi, ""]
+    [/Prototype for discussion · Demonstration data/g, ""]
   ];
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, CODE: 1, PRE: 1 };
   function cleanText(root) {
@@ -99,7 +90,7 @@
     for (var i = 0; i < pills.length; i++) { var tx = pills[i].textContent.trim(); if (/^(?:Demo|DEMO|Demo listing|Demo patient|demo)$/.test(tx)) pills[i].style.display = "none"; }
   }
   function nbHyphen(root) { var bs = root.querySelectorAll ? root.querySelectorAll(".ss-tile b") : []; for (var i = 0; i < bs.length; i++) { var t = bs[i].textContent; if (/\b[a-zA-Z]-[A-Z]/.test(t)) bs[i].textContent = t = t.replace(/\b([a-zA-Z])-([A-Z])/g, "$1\u2011$2"); if (Math.max.apply(null, t.split(/\s+/).map(function (w) { return w.length; })) >= 13) { bs[i].classList.add("ss-long"); if (window.innerWidth <= 560) bs[i].style.setProperty("font-size", "14px", "important"); } } }
-  function fix(n) { var v = n.nodeValue; if (!v || !/demo|डेमो|Demonstration data|synthetic|sample data/i.test(v)) return; var o = v; RX.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) n.nodeValue = v; }
+  function fix(n) { var v = n.nodeValue; if (!v || !/demo|डेमो|Demonstration data/i.test(v)) return; var o = v; RX.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) n.nodeValue = v; }
 
   var busy = false, queue = [];
   var mo = new MutationObserver(function (muts) {
