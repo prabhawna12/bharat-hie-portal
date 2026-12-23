@@ -1,0 +1,617 @@
+/* ============================================================================
+   Bharat HIE platform (in-portal). Themed login / registration with
+   role-specific fields + role dashboards, backed by Supabase. Opens in-place
+   on the portal (modal + full-screen overlay) — no separate page.
+   The 111 service tiles are untouched. English UI.
+   ========================================================================== */
+(function () {
+  "use strict";
+  var URL = "https://hphkkxfjsyujffkibkiu.supabase.co";
+  var KEY = "sb_publishable_R4xhMIugFvREAs01UFTFRg_AmQa8euQ";
+  var SB = null;
+  function sb() {
+    if (SB) return SB;
+    if (!(window.supabase && window.supabase.createClient)) return null;
+    SB = window.supabase.createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "bhx-auth" } });
+    return SB;
+  }
+
+  /* ---------- roles + role-specific registration fields ---------- */
+  var ROLES = [
+    { k: "patient", label: "Patient / User", ic: "🧑", fields: [{ k: "abha", l: "ABHA number (optional)" }] },
+    { k: "asha", label: "ASHA Worker", ic: "🧕", fields: [{ k: "reg_id", l: "ASHA ID" }, { k: "area", l: "Village / area" }] },
+    { k: "phc", label: "PHC / AAM Centre", ic: "🏥", fields: [{ k: "facility", l: "Centre name" }, { k: "hfr", l: "Facility ID (HFR)" }, { k: "district", l: "District" }] },
+    { k: "doctor", label: "Doctor", ic: "🩺", fields: [{ k: "license", l: "Medical license no (NMC / SMC)" }, { k: "spec", l: "Specialization" }] },
+    { k: "pharmacy", label: "Pharmacy", ic: "💊", fields: [{ k: "facility", l: "Pharmacy name" }, { k: "license", l: "Drug licence no" }] },
+    { k: "lab", label: "Pathology Lab", ic: "🧪", fields: [{ k: "facility", l: "Lab name" }, { k: "license", l: "Lab registration no" }] },
+    { k: "bpo", label: "BPO / KPO", ic: "📞", fields: [{ k: "reg_id", l: "Employee ID" }, { k: "centre", l: "Call centre" }] },
+    { k: "dist_hospital", label: "District Hospital", ic: "🏨", fields: [{ k: "facility", l: "Hospital name" }, { k: "hfr", l: "Facility ID (HFR)" }] },
+    { k: "gov", label: "Government", ic: "🏛️", fields: [{ k: "designation", l: "Designation" }, { k: "level", l: "Level (Panchayat / Taluka / District / State / Country)" }, { k: "area", l: "Area name" }] },
+    { k: "admin", label: "Admin", ic: "🛡️", fields: [{ k: "code", l: "Admin access code" }] }
+  ];
+  function roleDef(k) { for (var i = 0; i < ROLES.length; i++) if (ROLES[i].k === k) return ROLES[i]; return ROLES[0]; }
+
+  /* ---------- tiny DOM helpers ---------- */
+  function h(tag, attrs, kids) {
+    var e = document.createElement(tag); attrs = attrs || {};
+    for (var a in attrs) {
+      if (a === "class") e.className = attrs[a];
+      else if (a === "html") e.innerHTML = attrs[a];
+      else if (a.slice(0, 2) === "on") e.addEventListener(a.slice(2), attrs[a]);
+      else if (attrs[a] != null) e.setAttribute(a, attrs[a]);
+    }
+    (kids || []).forEach(function (k) { if (k == null) return; e.appendChild(typeof k === "string" ? document.createTextNode(k) : k); });
+    return e;
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function fmt(t) { try { return new Date(t).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
+  function fmtD(t) { try { return new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }); } catch (e) { return ""; } }
+
+  /* ---------- data layer ---------- */
+  function q(p) { return p.then(function (r) { return { data: r.data || null, error: r.error ? r.error.message : null }; }); }
+  var DB = {
+    profile: function (uid) { return q(sb().from("profiles").select("*").eq("id", uid).single()); },
+    notifications: function () { return q(sb().from("notifications").select("*").order("created_at", { ascending: false }).limit(40)); },
+    markRead: function (id) { return q(sb().from("notifications").update({ read: true }).eq("id", id)); },
+    patients: function () { return q(sb().from("patients").select("*").order("created_at", { ascending: false }).limit(200)); },
+    myPatient: function () { return q(sb().from("patients").select("*").order("created_at", { ascending: false }).limit(1).maybeSingle()); },
+    createPatient: function (row) { return q(sb().from("patients").insert(row).select().single()); },
+    screenings: function (pid) { var x = sb().from("screenings").select("*, patients(full_name, phone)").order("created_at", { ascending: false }).limit(100); if (pid) x = x.eq("patient_id", pid); return q(x); },
+    createScreening: function (row) { return q(sb().from("screenings").insert(row).select().single()); },
+    vitals: function (pid) { return q(sb().from("vitals").select("*").eq("patient_id", pid).order("recorded_at", { ascending: false }).limit(50)); },
+    addVital: function (row) { return q(sb().from("vitals").insert(row).select().single()); },
+    prescriptions: function (pid) { var x = sb().from("prescriptions").select("*, patients(full_name, phone)").order("created_at", { ascending: false }).limit(100); if (pid) x = x.eq("patient_id", pid); return q(x); },
+    createConsultation: function (row) { return q(sb().from("consultations").insert(row).select().single()); },
+    createPrescription: function (row) { return q(sb().from("prescriptions").insert(row).select().single()); },
+    pharmacyOrders: function () { return q(sb().from("pharmacy_orders").select("*, patients(full_name, phone), prescriptions(medicines)").order("created_at", { ascending: false }).limit(100)); },
+    updPharmacy: function (id, p) { return q(sb().from("pharmacy_orders").update(p).eq("id", id)); },
+    labOrders: function () { return q(sb().from("lab_orders").select("*, patients(full_name, phone)").order("created_at", { ascending: false }).limit(100)); },
+    updLab: function (id, p) { return q(sb().from("lab_orders").update(p).eq("id", id)); },
+    referrals: function () { return q(sb().from("referrals").select("*, patients(full_name, phone, village, district)").order("created_at", { ascending: false }).limit(100)); },
+    updReferral: function (id, p) { return q(sb().from("referrals").update(p).eq("id", id)); },
+    stats: function () {
+      function c(t, mod) { var x = sb().from(t).select("*", { count: "exact", head: true }); if (mod) x = mod(x); return x.then(function (r) { return r.count || 0; }); }
+      return Promise.all([c("patients"), c("screenings"), c("screenings", function (x) { return x.eq("risk", "red"); }), c("referrals"), c("consultations")])
+        .then(function (a) { return { patients: a[0], screenings: a[1], red: a[2], referrals: a[3], consults: a[4] }; });
+    }
+  };
+
+  /* ---------- state ---------- */
+  var state = { session: null, profile: null, overlay: null, dash: null };
+
+  /* ====================================================================
+     LOGIN / REGISTER MODAL
+     ==================================================================== */
+  function openModal(mode) {
+    closeModal();
+    var reg = mode === "register";
+    var hashRole = (location.hash || "").toLowerCase().indexOf("admin") >= 0 ? "admin" : "patient";
+    var cur = { role: hashRole };
+    var ov = h("div", { class: "bhx-overlay bhx-scope", onclick: function (e) { if (e.target === ov) closeModal(); } });
+    var modal = h("div", { class: "bhx-modal" });
+    ov.appendChild(modal); document.body.appendChild(ov); state.overlay = ov;
+
+    function render() {
+      clear(modal);
+      modal.appendChild(h("div", { class: "bhx-modal-head" }, [
+        h("button", { class: "bhx-x", onclick: closeModal, "aria-label": "Close" }, ["×"]),
+        h("h2", {}, ["Bharat HIE Portal"]),
+        h("p", {}, ["One login for the whole health journey"])
+      ]));
+      var body = h("div", { class: "bhx-body" });
+      modal.appendChild(body);
+
+      var tabs = h("div", { class: "bhx-tabs" });
+      ["login", "register"].forEach(function (m) {
+        tabs.appendChild(h("button", { class: "bhx-tab" + (((m === "register") === reg) ? " on" : ""), onclick: function () { reg = (m === "register"); render(); } }, [m === "login" ? "Login" : "Register"]));
+      });
+      body.appendChild(tabs);
+
+      var fields = {};
+      if (reg) {
+        body.appendChild(h("label", { class: "bhx-lbl" }, ["Who are you? (role)"]));
+        var grid = h("div", { class: "bhx-roles" });
+        ROLES.forEach(function (r) {
+          grid.appendChild(h("button", { class: "bhx-role" + (cur.role === r.k ? " on" : ""), onclick: function () { cur.role = r.k; render(); } }, [
+            h("span", { class: "ic" }, [r.ic]), r.label
+          ]));
+        });
+        body.appendChild(grid);
+
+        fields.full_name = input(body, "Full name", "Your name");
+        fields.phone = input(body, "Mobile number", "+9198XXXXXXXX", "tel");
+
+        var rd = roleDef(cur.role);
+        if (rd.fields && rd.fields.length) {
+          var box = h("div", { class: "bhx-rolefields" });
+          fields._meta = {};
+          rd.fields.forEach(function (f) { fields._meta[f.k] = input(box, f.l, f.l); });
+          body.appendChild(box);
+        }
+      }
+      fields.email = input(body, "Email", "you@email.com", "email");
+      fields.password = input(body, "Password", "••••••••", "password");
+
+      var msg = h("div", {});
+      body.appendChild(msg);
+      var btn = h("button", { class: "bhx-btn" }, [reg ? "Create account" : "Login"]);
+      body.appendChild(btn);
+      body.appendChild(h("div", { class: "bhx-note", html: '📱 OTP login by mobile number for patients turns on after SMS gateway setup. For now, all roles sign in with email + password.' }));
+
+      btn.addEventListener("click", function () {
+        msg.className = ""; msg.textContent = "";
+        var email = (fields.email.value || "").trim(), password = fields.password.value || "";
+        if (!sb()) { msg.className = "bhx-err"; msg.textContent = "Backend not reachable. Try again."; return; }
+        btn.disabled = true; btn.textContent = reg ? "Creating…" : "Signing in…";
+        var done = function (err, okTxt) {
+          btn.disabled = false; btn.textContent = reg ? "Create account" : "Login";
+          if (err) { msg.className = "bhx-err"; msg.textContent = "⚠️ " + err; }
+          else if (okTxt) { msg.className = "bhx-ok"; msg.textContent = okTxt; }
+        };
+        if (reg) {
+          var meta = {};
+          if (fields._meta) for (var mk in fields._meta) meta[mk] = (fields._meta[mk].value || "").trim();
+          if (!(fields.full_name.value || "").trim()) return done("Name is required");
+          sb().auth.signUp({ email: email, password: password, options: { data: { full_name: fields.full_name.value.trim(), role: cur.role, phone: (fields.phone.value || "").trim(), meta: meta } } })
+            .then(function (r) {
+              if (r.error) return done(r.error.message);
+              if (r.data && r.data.session) { afterAuth(); }
+              else done(null, "Account created! You can log in now.");
+            });
+        } else {
+          sb().auth.signInWithPassword({ email: email, password: password }).then(function (r) {
+            if (r.error) return done(r.error.message);
+            afterAuth();
+          });
+        }
+      });
+    }
+    function input(parent, label, ph, type) {
+      parent.appendChild(h("label", { class: "bhx-lbl" }, [label]));
+      var el = h("input", { class: "bhx-input", placeholder: ph, type: type || "text" });
+      parent.appendChild(el); return el;
+    }
+    render();
+  }
+  function closeModal() { if (state.overlay) { state.overlay.remove(); state.overlay = null; } }
+
+  /* ====================================================================
+     AUTH FLOW
+     ==================================================================== */
+  function afterAuth() {
+    closeModal();
+    sb().auth.getSession().then(function (r) {
+      state.session = r.data.session;
+      if (!state.session) { openModal("login"); return; }
+      DB.profile(state.session.user.id).then(function (p) {
+        state.profile = p.data || { role: "patient", full_name: state.session.user.email };
+        renderDash();
+      });
+    });
+  }
+  function logout() { sb().auth.signOut().then(function () { state.session = null; state.profile = null; closeDash(); }); }
+  function closeDash() { if (state.dash) { state.dash.remove(); state.dash = null; } }
+
+  /* ====================================================================
+     DASHBOARD SHELL
+     ==================================================================== */
+  function renderDash() {
+    closeDash();
+    var role = (state.profile && state.profile.role) || "patient";
+    var rd = roleDef(role);
+    var d = h("div", { class: "bhx-dash bhx-scope" }); state.dash = d; document.body.appendChild(d);
+    var top = h("div", { class: "bhx-top" }, [
+      h("div", { class: "bhx-flag" }, [h("i", { style: "background:#FF9933" }), h("i", { style: "background:#fff" }), h("i", { style: "background:#138808" })]),
+      h("div", {}, [h("div", { class: "bhx-brand-t" }, ["Bharat HIE Portal"]), h("div", { class: "bhx-role-t" }, [rd.ic + " " + rd.label + " · " + ((state.profile && state.profile.full_name) || "User")])]),
+      h("div", { class: "sp" }),
+      h("button", { class: "bhx-backp", onclick: function () { closeDash(); } }, ["← Portal"]),
+      h("button", { class: "bhx-logout", onclick: logout }, ["Logout"])
+    ]);
+    d.appendChild(top);
+    var wrap = h("div", { class: "bhx-wrap" }); d.appendChild(wrap);
+    d.scrollTop = 0;
+
+    notifBar(wrap);
+    if (role === "patient") patientDash(wrap);
+    else if (role === "phc" || role === "asha") phcDash(wrap);
+    else if (role === "doctor") doctorDash(wrap);
+    else if (role === "pharmacy") pharmacyDash(wrap);
+    else if (role === "lab") labDash(wrap);
+    else if (role === "bpo") bpoDash(wrap);
+    else statsDash(wrap, rd);
+  }
+
+  function notifBar(wrap) {
+    var card = h("div", { class: "bhx-card" });
+    var head = h("div", { class: "bhx-between" }, [h("div", { class: "bhx-sec", style: "margin:0" }, ["🔔 Notifications"]), h("span", { class: "bhx-chip blue" }, ["…"])]);
+    card.appendChild(head); wrap.appendChild(card);
+    DB.notifications().then(function (r) {
+      var list = r.data || []; var unread = list.filter(function (n) { return !n.read; }).length;
+      head.lastChild.textContent = unread ? unread + " new" : "0";
+      if (!list.length) { card.appendChild(h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["🔕"]), "No notifications yet."])); return; }
+      list.slice(0, 12).forEach(function (n) {
+        var row = h("div", { class: "bhx-card", style: "margin:10px 0 0;cursor:pointer", onclick: function () { DB.markRead(n.id); row.style.opacity = ".6"; } }, [
+          h("div", { class: "bhx-name", style: "font-size:13.5px" }, [n.title || ""]),
+          n.body ? h("div", { class: "bhx-meta" }, [n.body]) : null,
+          h("div", { class: "bhx-time" }, [fmt(n.created_at)])
+        ]);
+        card.appendChild(row);
+      });
+    });
+  }
+
+  /* ====================================================================
+     PATIENT — HEALTH JOURNEY (no service modules)
+     ==================================================================== */
+  function patientDash(wrap) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["My health journey"]));
+    var holder = h("div", {}); wrap.appendChild(holder);
+    holder.appendChild(h("div", { class: "bhx-spin" }, ["Loading your record…"]));
+    DB.myPatient().then(function (r) {
+      clear(holder);
+      var p = r.data && !Array.isArray(r.data) ? r.data : null;
+      if (!p) {
+        holder.appendChild(h("div", { class: "bhx-card" }, [
+          h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["📋"]),
+            "Your record isn't linked yet. Ask your PHC / ASHA to register you with the same mobile number you logged in with — then your reports, vitals and prescriptions appear here."])
+        ]));
+        return;
+      }
+      Promise.all([DB.screenings(p.id), DB.vitals(p.id), DB.prescriptions(p.id)]).then(function (res) {
+        var scr = (res[0].data || []).slice().reverse(); // oldest -> newest
+        var vit = res[1].data || [];
+        var rx = res[2].data || [];
+        renderPatient(holder, p, scr, vit, rx);
+      });
+    });
+  }
+
+  function renderPatient(holder, p, scr, vit, rx) {
+    // profile card
+    holder.appendChild(h("div", { class: "bhx-card" }, [
+      h("div", { class: "bhx-name", style: "font-size:17px" }, [p.full_name]),
+      h("div", { class: "bhx-meta" }, [(p.phone || "") + "  ·  " + (p.village || p.district || "") + (p.age ? "  ·  " + p.age + "y" : "") + (p.abha_id ? "  ·  ABHA " + p.abha_id : "")])
+    ]));
+
+    // predictive analysis banner
+    var pa = predict(scr);
+    holder.appendChild(h("div", { class: "bhx-banner " + pa.cls }, [h("h3", {}, [pa.title]), h("p", {}, [pa.body])]));
+
+    // latest vitals tiles
+    var last = scr.length ? scr[scr.length - 1] : null;
+    if (last) {
+      holder.appendChild(h("div", { class: "bhx-sec" }, ["🩺 Latest vitals"]));
+      var tiles = h("div", { class: "bhx-tiles" });
+      [["BP", (last.bp_sys || "–") + "/" + (last.bp_dia || "–"), "mmHg"], ["Pulse", last.pulse || "–", "bpm"], ["SpO₂", last.spo2 || "–", "%"], ["Sugar", last.blood_sugar || "–", "mg/dL"], ["Temp", last.temp_c || "–", "°C"]].forEach(function (t) {
+        tiles.appendChild(h("div", { class: "bhx-tile" }, [h("div", { class: "l" }, [t[0]]), h("div", { class: "n", style: "font-size:22px;color:var(--bhx-brand)" }, [String(t[1])]), h("div", { class: "l" }, [t[2]])]));
+      });
+      holder.appendChild(tiles);
+    }
+
+    // health journey chart (BP sys/dia over time)
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["📈 Health journey — blood pressure"]));
+    var bpPts = scr.filter(function (s) { return s.bp_sys; }).map(function (s) { return { t: s.created_at, sys: s.bp_sys, dia: s.bp_dia, risk: s.risk }; });
+    if (bpPts.length >= 1) {
+      var card1 = h("div", { class: "bhx-card" });
+      card1.appendChild(lineChart([
+        { label: "Systolic", color: "#0057B8", pts: bpPts.map(function (x) { return { t: x.t, v: x.sys, risk: x.risk }; }) },
+        { label: "Diastolic", color: "#FF9933", pts: bpPts.map(function (x) { return { t: x.t, v: x.dia }; }) }
+      ], "mmHg"));
+      holder.appendChild(card1);
+    } else holder.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["No BP readings yet."])]));
+
+    // sugar chart
+    var sugPts = scr.filter(function (s) { return s.blood_sugar; }).map(function (s) { return { t: s.created_at, v: s.blood_sugar, risk: s.risk }; });
+    if (sugPts.length >= 1) {
+      holder.appendChild(h("div", { class: "bhx-sec" }, ["🩸 Blood sugar trend"]));
+      var card2 = h("div", { class: "bhx-card" });
+      card2.appendChild(lineChart([{ label: "Sugar", color: "#138808", pts: sugPts }], "mg/dL"));
+      holder.appendChild(card2);
+    }
+
+    // prescriptions
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["💊 Prescriptions"]));
+    if (!rx.length) holder.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["No prescriptions yet."])]));
+    rx.forEach(function (r) {
+      var meds = (r.medicines || []).map(function (m) { return m.name || m; }).join(", ");
+      var labs = (r.lab_tests || []).map(function (m) { return m.name || m; }).join(", ");
+      holder.appendChild(h("div", { class: "bhx-card" }, [
+        h("div", { class: "bhx-name", style: "font-size:14px" }, ["Rx · " + fmtD(r.created_at)]),
+        meds ? h("div", { class: "bhx-meta" }, ["💊 " + meds]) : null,
+        labs ? h("div", { class: "bhx-meta" }, ["🧪 " + labs]) : null,
+        r.advice ? h("div", { class: "bhx-meta" }, ["📝 " + r.advice]) : null
+      ]));
+    });
+
+    // PHR: reports timeline + self vitals
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["📄 Reports (PHR)"]));
+    if (!scr.length) holder.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["No screening reports yet."])]));
+    scr.slice().reverse().forEach(function (s) {
+      holder.appendChild(h("div", { class: "bhx-card" }, [
+        h("div", { class: "bhx-between" }, [
+          h("div", { class: "bhx-meta" }, ["BP " + (s.bp_sys || "–") + "/" + (s.bp_dia || "–") + " · Pulse " + (s.pulse || "–") + " · SpO₂ " + (s.spo2 || "–") + " · Sugar " + (s.blood_sugar || "–")]),
+          riskChip(s.risk)
+        ]),
+        h("div", { class: "bhx-time" }, [fmt(s.created_at)])
+      ]));
+    });
+
+    // add a self-reported vital
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["➕ Add a vital"]));
+    var vcard = h("div", { class: "bhx-card" });
+    var kind = "bp";
+    var pills = h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px" });
+    ["bp", "sugar", "weight", "pulse"].forEach(function (k) {
+      var pill = h("button", { class: "bhx-role" + (k === "bp" ? " on" : ""), onclick: function () { kind = k;[].forEach.call(pills.children, function (c) { c.className = "bhx-role"; }); pill.className = "bhx-role on"; } }, [k]);
+      pills.appendChild(pill);
+    });
+    var vin = h("input", { class: "bhx-input", placeholder: "e.g. 130/85" });
+    var vbtn = h("button", { class: "bhx-btn", style: "margin-top:10px" }, ["Add vital"]);
+    vbtn.addEventListener("click", function () {
+      if (!(vin.value || "").trim()) return;
+      vbtn.disabled = true;
+      DB.addVital({ patient_id: p.id, kind: kind, value_txt: vin.value.trim() }).then(function () { vin.value = ""; vbtn.disabled = false; vbtn.textContent = "Added ✓"; setTimeout(function () { vbtn.textContent = "Add vital"; }, 1200); });
+    });
+    vcard.appendChild(pills); vcard.appendChild(vin); vcard.appendChild(vbtn);
+    if (vit.length) { vit.slice(0, 6).forEach(function (v) { vcard.appendChild(h("div", { class: "bhx-time", style: "margin-top:6px" }, ["• " + v.kind + ": " + (v.value_txt || v.value_num) + " — " + fmt(v.recorded_at)])); }); }
+    holder.appendChild(vcard);
+  }
+
+  function predict(scr) {
+    if (!scr.length) return { cls: "ok", title: "Start your journey", body: "No screenings yet. Visit your PHC / Ayushman Arogya Mandir for a free check-up." };
+    var last = scr[scr.length - 1];
+    var sysArr = scr.filter(function (s) { return s.bp_sys; }).map(function (s) { return s.bp_sys; });
+    var trend = "";
+    if (sysArr.length >= 2) { var d = sysArr[sysArr.length - 1] - sysArr[sysArr.length - 2]; trend = d > 4 ? " Your BP is trending up — reduce salt and recheck soon." : (d < -4 ? " Your BP is trending down — good progress." : " Your BP is holding steady."); }
+    if (last.risk === "red") return { cls: "crit", title: "High risk — urgent follow-up advised", body: "Your latest screening shows critical values. Please consult a doctor immediately." + trend };
+    if (last.risk === "elevated") return { cls: "warn", title: "Elevated — take action now", body: "Lifestyle changes (diet, 30-min walk, less salt) and a recheck in 2 weeks are advised." + trend };
+    return { cls: "ok", title: "Stable — keep it up", body: "Your latest screening is in the normal range. Keep up healthy habits and regular check-ups." + trend };
+  }
+
+  /* ---------- SVG line chart (shared Y scale) ---------- */
+  function lineChart(series, unit) {
+    var W = 640, H = 220, pad = { l: 40, r: 12, t: 14, b: 26 };
+    var all = []; series.forEach(function (s) { s.pts.forEach(function (p) { if (p.v != null) all.push(p.v); }); });
+    var n = Math.max.apply(null, series.map(function (s) { return s.pts.length; }));
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    if (!isFinite(min)) { min = 0; max = 1; }
+    var span = (max - min) || 1; min -= span * 0.12; max += span * 0.12;
+    var iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    function X(i) { return pad.l + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw); }
+    function Y(v) { return pad.t + ih - ((v - min) / (max - min)) * ih; }
+    var svg = ['<svg class="bhx-chart" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img">'];
+    // gridlines + y labels
+    for (var g = 0; g <= 4; g++) {
+      var vy = min + (max - min) * g / 4, yy = Y(vy);
+      svg.push('<line x1="' + pad.l + '" y1="' + yy + '" x2="' + (W - pad.r) + '" y2="' + yy + '" stroke="#EDF2F8" stroke-width="1"/>');
+      svg.push('<text x="' + (pad.l - 6) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="9" fill="#90A1B4">' + Math.round(vy) + '</text>');
+    }
+    series.forEach(function (s) {
+      var d = ""; s.pts.forEach(function (p, i) { if (p.v == null) return; d += (d ? " L" : "M") + X(i) + " " + Y(p.v); });
+      svg.push('<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>');
+      s.pts.forEach(function (p, i) {
+        if (p.v == null) return;
+        var col = p.risk === "red" ? "#C1121F" : (p.risk === "elevated" ? "#B45309" : s.color);
+        svg.push('<circle cx="' + X(i) + '" cy="' + Y(p.v) + '" r="3.4" fill="#fff" stroke="' + col + '" stroke-width="2"/>');
+      });
+    });
+    // x labels (first/last date)
+    var firstT = series[0].pts[0] && series[0].pts[0].t, lastT = series[0].pts[series[0].pts.length - 1] && series[0].pts[series[0].pts.length - 1].t;
+    if (firstT) svg.push('<text x="' + pad.l + '" y="' + (H - 8) + '" font-size="9" fill="#90A1B4">' + fmtD(firstT) + '</text>');
+    if (lastT) svg.push('<text x="' + (W - pad.r) + '" y="' + (H - 8) + '" text-anchor="end" font-size="9" fill="#90A1B4">' + fmtD(lastT) + '</text>');
+    svg.push('</svg>');
+    var box = h("div", {});
+    box.innerHTML = svg.join("");
+    var leg = h("div", { class: "bhx-legend" });
+    series.forEach(function (s) { leg.appendChild(h("span", {}, [h("i", { style: "background:" + s.color }), s.label])); });
+    leg.appendChild(h("span", {}, [unit]));
+    box.appendChild(leg);
+    return box;
+  }
+
+  function riskChip(risk) {
+    var m = { red: ["red", "RED"], elevated: ["amber", "ELEVATED"], normal: ["green", "NORMAL"] };
+    var x = m[risk] || ["blue", (risk || "—").toUpperCase()];
+    return h("span", { class: "bhx-chip " + x[0] }, [x[1]]);
+  }
+
+  /* ====================================================================
+     PHC / ASHA
+     ==================================================================== */
+  function phcDash(wrap) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["Register a patient"]));
+    var form = h("div", { class: "bhx-card" });
+    var fn = inp(form, "Name", "Patient's name");
+    var ph = inp(form, "Mobile", "+9198XXXXXXXX", "tel");
+    var roww = h("div", { class: "bhx-row" }); form.appendChild(roww);
+    var ag = inp(roww, "Age", "45"); var vl = inp(roww, "Village / area", "Village");
+    var msg = h("div", {}); form.appendChild(msg);
+    var btn = h("button", { class: "bhx-btn" }, ["Register patient"]); form.appendChild(btn);
+    wrap.appendChild(form);
+    var listSec = h("div", {}); wrap.appendChild(listSec);
+    function reload() {
+      clear(listSec);
+      listSec.appendChild(h("div", { class: "bhx-sec" }, ["🧑‍🤝‍🧑 Patients"]));
+      DB.patients().then(function (r) {
+        var list = r.data || [];
+        if (!list.length) { listSec.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["🧑"]), "No patients yet. Register one above."])])); return; }
+        list.forEach(function (p) {
+          var card = h("div", { class: "bhx-card" });
+          var sform = h("div", {});
+          card.appendChild(h("div", { class: "bhx-between" }, [
+            h("div", {}, [h("div", { class: "bhx-name" }, [p.full_name]), h("div", { class: "bhx-meta" }, [(p.phone || "no phone") + " · " + (p.village || "—") + (p.age ? " · " + p.age + "y" : "")])]),
+            h("button", { class: "bhx-btn green sm", onclick: function () { if (sform.firstChild) { clear(sform); } else screeningForm(sform, p, reload); } }, ["Screening"])
+          ]));
+          card.appendChild(sform); listSec.appendChild(card);
+        });
+      });
+    }
+    btn.addEventListener("click", function () {
+      msg.textContent = ""; if (!(fn.value || "").trim()) { msg.className = "bhx-err"; msg.textContent = "Name is required"; return; }
+      btn.disabled = true;
+      DB.createPatient({ full_name: fn.value.trim(), phone: (ph.value || "").trim(), age: ag.value ? parseInt(ag.value) : null, village: (vl.value || "").trim(), centre_id: (state.profile && state.profile.centre_id) || null })
+        .then(function (r) { btn.disabled = false; if (r.error) { msg.className = "bhx-err"; msg.textContent = r.error; return; } fn.value = ph.value = ag.value = vl.value = ""; msg.className = "bhx-ok"; msg.textContent = "✅ Patient registered!"; reload(); });
+    });
+    reload();
+  }
+
+  function screeningForm(host, patient, onDone) {
+    var v = {};
+    host.appendChild(h("div", { class: "bhx-sec", style: "margin-top:12px" }, ["🩺 Screening — " + patient.full_name]));
+    var g1 = h("div", { class: "bhx-grid3" }); host.appendChild(g1);
+    v.bp_sys = mini(g1, "BP Sys"); v.bp_dia = mini(g1, "BP Dia"); v.pulse = mini(g1, "Pulse");
+    var g2 = h("div", { class: "bhx-grid3" }); host.appendChild(g2);
+    v.temp_c = mini(g2, "Temp °C"); v.spo2 = mini(g2, "SpO₂ %"); v.blood_sugar = mini(g2, "Sugar");
+    v.ecg_note = inp(host, "ECG note", "Normal / abnormal");
+    var msg = h("div", {}); host.appendChild(msg);
+    var btn = h("button", { class: "bhx-btn green", onclick: save }, ["Submit screening → report"]); host.appendChild(btn);
+    host.appendChild(h("div", { class: "bhx-note" }, ["Red / elevated risk is detected automatically and the doctor is notified."]));
+    function num(x) { return x.value === "" ? null : Number(x.value); }
+    function save() {
+      btn.disabled = true; msg.textContent = "";
+      DB.createScreening({ patient_id: patient.id, centre_id: (state.profile && state.profile.centre_id) || null, performed_by: state.profile && state.profile.id, bp_sys: num(v.bp_sys), bp_dia: num(v.bp_dia), pulse: num(v.pulse), temp_c: num(v.temp_c), spo2: num(v.spo2), blood_sugar: num(v.blood_sugar), ecg_note: v.ecg_note.value || null })
+        .then(function (r) { btn.disabled = false; if (r.error) { msg.className = "bhx-err"; msg.textContent = "⚠️ " + r.error; return; } onDone && onDone(); });
+    }
+  }
+
+  /* ====================================================================
+     DOCTOR
+     ==================================================================== */
+  function doctorDash(wrap) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["Incoming screenings"]));
+    var sec = h("div", {}); wrap.appendChild(sec);
+    function reload() {
+      clear(sec);
+      DB.screenings().then(function (r) {
+        var list = r.data || [];
+        if (!list.length) { sec.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["🩺"]), "No screenings have come in yet."])])); return; }
+        list.forEach(function (s) {
+          var card = h("div", { class: "bhx-card" }); var rxHost = h("div", {});
+          card.appendChild(h("div", { class: "bhx-between" }, [
+            h("div", {}, [h("div", { class: "bhx-name" }, [(s.patients && s.patients.full_name) || "Patient"]), h("div", { class: "bhx-meta" }, ["BP " + (s.bp_sys || "–") + "/" + (s.bp_dia || "–") + " · Pulse " + (s.pulse || "–") + " · SpO₂ " + (s.spo2 || "–") + " · Sugar " + (s.blood_sugar || "–")]), h("div", { class: "bhx-time" }, [fmt(s.created_at)])]),
+            riskChip(s.risk)
+          ]));
+          card.appendChild(h("button", { class: "bhx-btn sm", style: "margin-top:10px", onclick: function () { if (rxHost.firstChild) clear(rxHost); else rxForm(rxHost, s, reload); } }, ["Consult + Prescription"]));
+          card.appendChild(rxHost); sec.appendChild(card);
+        });
+      });
+    }
+    reload();
+  }
+  function rxForm(host, s, onDone) {
+    host.appendChild(h("div", { class: "bhx-sec", style: "margin-top:12px" }, ["💊 Prescription"]));
+    var meds = inp(host, "Medicines (comma / line separated)", "Amlodipine 5mg, Metformin 500mg");
+    var labs = inp(host, "Lab tests", "HbA1c, Lipid profile");
+    var adv = inp(host, "Advice", "Low salt, 30 min walk");
+    var msg = h("div", {}); host.appendChild(msg);
+    var btn = h("button", { class: "bhx-btn green", onclick: save }, ["Save → notify patient + pharmacy + lab"]); host.appendChild(btn);
+    function arr(t) { return (t.value || "").split(/[\n,]/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (name) { return { name: name }; }); }
+    function save() {
+      btn.disabled = true; msg.textContent = "";
+      DB.createConsultation({ patient_id: s.patient_id, doctor_id: state.profile && state.profile.id, screening_id: s.id, status: "completed", doctor_notes: adv.value })
+        .then(function (c) {
+          if (c.error) { btn.disabled = false; msg.className = "bhx-err"; msg.textContent = "⚠️ " + c.error; return; }
+          DB.createPrescription({ consultation_id: c.data.id, patient_id: s.patient_id, doctor_id: state.profile && state.profile.id, medicines: arr(meds), lab_tests: arr(labs), advice: adv.value })
+            .then(function (r) { btn.disabled = false; if (r.error) { msg.className = "bhx-err"; msg.textContent = "⚠️ " + r.error; return; } onDone && onDone(); });
+        });
+    }
+  }
+
+  /* ====================================================================
+     PHARMACY / LAB / BPO / STATS
+     ==================================================================== */
+  function orderDash(wrap, title, emoji, loader, updater, medsOf) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, [title]));
+    var sec = h("div", {}); wrap.appendChild(sec);
+    function reload() {
+      clear(sec);
+      loader().then(function (r) {
+        var list = r.data || [];
+        if (!list.length) { sec.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, [emoji]), "Nothing yet."])])); return; }
+        list.forEach(function (o) {
+          var fulfilled = o.status === "fulfilled";
+          var card = h("div", { class: "bhx-card" }, [
+            h("div", { class: "bhx-between" }, [
+              h("div", {}, [h("div", { class: "bhx-name" }, [(o.patients && o.patients.full_name) || "Patient"]), h("div", { class: "bhx-meta" }, [medsOf(o)]), h("div", { class: "bhx-time" }, [fmt(o.created_at)])]),
+              h("span", { class: "bhx-chip " + (fulfilled ? "green" : "amber") }, [(o.status || "pending").toUpperCase()])
+            ])
+          ]);
+          if (!fulfilled) card.appendChild(h("button", { class: "bhx-btn green sm", style: "margin-top:10px", onclick: function () { updater(o.id, { status: "fulfilled" }).then(reload); } }, ["Mark fulfilled"]));
+          sec.appendChild(card);
+        });
+      });
+    }
+    reload();
+  }
+  function pharmacyDash(wrap) { orderDash(wrap, "Pharmacy orders", "💊", DB.pharmacyOrders, DB.updPharmacy, function (o) { return (o.prescriptions && o.prescriptions.medicines || []).map(function (m) { return m.name; }).join(", ") || "Medicines"; }); }
+  function labDash(wrap) { orderDash(wrap, "Lab orders", "🧪", DB.labOrders, DB.updLab, function (o) { return (o.tests || []).map(function (t) { return t.name; }).join(", ") || "Tests"; }); }
+
+  function bpoDash(wrap) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["Red alerts & referrals"]));
+    var sec = h("div", {}); wrap.appendChild(sec);
+    function reload() {
+      clear(sec);
+      DB.referrals().then(function (r) {
+        var list = r.data || [];
+        if (!list.length) { sec.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["✅"]), "No red alerts — all clear."])])); return; }
+        list.forEach(function (rf) {
+          var open = (rf.status || "open") === "open";
+          var card = h("div", { class: "bhx-card" }, [
+            h("div", { class: "bhx-between" }, [
+              h("div", {}, [h("div", { class: "bhx-name" }, [(rf.patients && rf.patients.full_name) || "Patient"]), h("div", { class: "bhx-meta" }, [((rf.patients && rf.patients.phone) || "no phone") + " · " + ((rf.patients && (rf.patients.village || rf.patients.district)) || "—")]), h("div", { class: "bhx-time" }, [(rf.reason || "") + " · " + fmt(rf.created_at)])]),
+              h("span", { class: "bhx-chip " + (open ? "red" : "green") }, [(rf.status || "open").toUpperCase()])
+            ])
+          ]);
+          if (open) {
+            var row = h("div", { style: "display:flex;gap:8px;margin-top:10px" });
+            row.appendChild(h("button", { class: "bhx-btn sm", onclick: function () { DB.updReferral(rf.id, { status: "contacted" }).then(reload); } }, ["Mark contacted"]));
+            row.appendChild(h("button", { class: "bhx-btn green sm", onclick: function () { DB.updReferral(rf.id, { status: "closed" }).then(reload); } }, ["Close"]));
+            card.appendChild(row);
+          }
+          card.appendChild(h("div", { class: "bhx-note" }, ["SMS / Call will be sent right from here after SMS gateway setup."]));
+          sec.appendChild(card);
+        });
+      });
+    }
+    reload();
+  }
+
+  function statsDash(wrap, rd) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, [rd.label + " dashboard"]));
+    var tiles = h("div", { class: "bhx-tiles" }); wrap.appendChild(tiles);
+    tiles.appendChild(h("div", { class: "bhx-spin" }, ["Loading live counts…"]));
+    DB.stats().then(function (s) {
+      clear(tiles);
+      [["Patients", s.patients, "#0057B8"], ["Screenings", s.screenings, "#138808"], ["Red alerts", s.red, "#C1121F"], ["Referrals", s.referrals, "#B45309"], ["Consultations", s.consults, "#6D28D9"]].forEach(function (t) {
+        tiles.appendChild(h("div", { class: "bhx-tile" }, [h("div", { class: "n", style: "color:" + t[2] }, [String(t[1])]), h("div", { class: "l" }, [t[0]])]));
+      });
+    });
+    wrap.appendChild(h("div", { class: "bhx-note" }, ["Live counts across the Bharat HIE network. Panchayat → Country drill-down filters are coming next."]));
+  }
+
+  /* ---------- small input helpers ---------- */
+  function inp(parent, label, ph, type) { parent.appendChild(h("label", { class: "bhx-lbl" }, [label])); var el = h("input", { class: "bhx-input", placeholder: ph, type: type || "text" }); parent.appendChild(el); return el; }
+  function mini(parent, label) { var box = h("div", {}); box.appendChild(h("div", { class: "bhx-mini-l" }, [label])); var el = h("input", { class: "bhx-input", placeholder: "—", inputmode: "numeric" }); box.appendChild(el); parent.appendChild(box); return el; }
+
+  /* ====================================================================
+     HEADER BUTTON WIRING (capture-phase, replaces old demo login)
+     ==================================================================== */
+  var MAP = { "log in": "login", "login": "login", "sign in": "login", "register": "register", "admin": "register" };
+  document.addEventListener("click", function (e) {
+    var el = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!el) return;
+    var t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!(t in MAP)) return;
+    if (!el.closest("header, [role=\"banner\"], .topbar, .site-header, .appbar")) return;
+    e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+    if (t === "admin") { try { location.hash = "#admin"; } catch (x) {} }
+    if (!sb()) { alert("Loading… please try again in a moment."); return; }
+    sb().auth.getSession().then(function (r) {
+      if (r.data && r.data.session) { state.session = r.data.session; DB.profile(r.data.session.user.id).then(function (p) { state.profile = p.data || { role: "patient" }; renderDash(); }); }
+      else openModal(MAP[t]);
+    });
+  }, true);
+
+  window.BHX = { open: openModal, dash: renderDash, logout: logout };
+})();
