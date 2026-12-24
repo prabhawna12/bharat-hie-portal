@@ -630,6 +630,30 @@
   function pharmacyDash(wrap) { orderDash(wrap, "Pharmacy orders", "💊", DB.pharmacyOrders, DB.updPharmacy, function (o) { return (o.prescriptions && o.prescriptions.medicines || []).map(function (m) { return m.name; }).join(", ") || "Medicines"; }); }
   function labDash(wrap) { orderDash(wrap, "Lab orders", "🧪", DB.labOrders, DB.updLab, function (o) { return (o.tests || []).map(function (t) { return t.name; }).join(", ") || "Tests"; }); }
 
+  /* Send a red-alert SMS / voice call via the Supabase `notify-sms` edge function (Twilio). */
+  function sendAlert(phone, message, mode, btn) {
+    if (!phone) { alert("No phone number on file for this patient."); return; }
+    var old = btn.getAttribute("data-label") || btn.textContent;
+    btn.setAttribute("data-label", old);
+    btn.disabled = true; btn.textContent = mode === "call" ? "Calling…" : "Sending…";
+    function done(txt, errText) {
+      btn.disabled = false; btn.textContent = txt;
+      if (errText) alert((mode === "call" ? "Call" : "SMS") + " could not be sent:\n\n" + errText);
+      setTimeout(function () { btn.textContent = old; }, 2600);
+    }
+    if (!(sb() && sb().functions)) { done("⚠️ Unavailable", "Backend not reachable."); return; }
+    sb().functions.invoke("notify-sms", { body: { to: phone, message: message, mode: mode } }).then(function (r) {
+      if (r.error) {
+        var ctx = r.error.context;
+        if (ctx && typeof ctx.json === "function") ctx.json().then(function (j) { done("⚠️ Failed", (j && j.error) || r.error.message); }, function () { done("⚠️ Failed", r.error.message); });
+        else done("⚠️ Failed", r.error.message);
+        return;
+      }
+      if (r.data && r.data.error) { done("⚠️ Failed", r.data.error); return; }
+      done(mode === "call" ? "Called ✓" : "SMS sent ✓");
+    }, function (e) { done("⚠️ Failed", (e && e.message) || String(e)); });
+  }
+
   function bpoDash(wrap) {
     wrap.appendChild(h("div", { class: "bhx-h" }, ["Red alerts & referrals"]));
     var sec = h("div", {}); wrap.appendChild(sec);
@@ -652,7 +676,17 @@
             row.appendChild(h("button", { class: "bhx-btn green sm", onclick: function () { DB.updReferral(rf.id, { status: "closed" }).then(reload); } }, ["Close"]));
             card.appendChild(row);
           }
-          card.appendChild(h("div", { class: "bhx-note" }, ["SMS / Call will be sent right from here after SMS gateway setup."]));
+          var phone = rf.patients && rf.patients.phone;
+          var pname = (rf.patients && rf.patients.full_name) || "Patient";
+          var alertMsg = "Bharat HIE alert: " + pname + " has a RED health flag and needs urgent medical follow-up. Please contact your nearest PHC / Ayushman Arogya Mandir, or call 108, immediately.";
+          var arow = h("div", { style: "display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" });
+          var smsB = h("button", { class: "bhx-btn ghost sm" }, ["📩 Send SMS"]);
+          var callB = h("button", { class: "bhx-btn ghost sm" }, ["📞 Call"]);
+          smsB.addEventListener("click", function () { sendAlert(phone, alertMsg, "sms", smsB); });
+          callB.addEventListener("click", function () { sendAlert(phone, alertMsg, "call", callB); });
+          arow.appendChild(smsB); arow.appendChild(callB);
+          card.appendChild(arow);
+          card.appendChild(h("div", { class: "bhx-note" }, ["📩 SMS and 📞 voice call go out via Twilio to " + (phone || "the patient") + ". Live once the Twilio gateway is configured; otherwise you'll see a setup message."]));
           sec.appendChild(card);
         });
       });
