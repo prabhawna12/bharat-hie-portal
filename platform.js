@@ -81,7 +81,27 @@
     hmisReferrals: function () { return q(sb().from("referrals").select("status, patients(district)").limit(5000)); },
     documents: function (pid) { return q(sb().from("documents").select("*").eq("patient_id", pid).order("created_at", { ascending: false }).limit(100)); },
     addDocument: function (row) { return q(sb().from("documents").insert(row).select().single()); },
-    delDocument: function (id) { return q(sb().from("documents").delete().eq("id", id)); }
+    delDocument: function (id) { return q(sb().from("documents").delete().eq("id", id)); },
+    appointments: function (pid) { var x = sb().from("appointments").select("*, patients(full_name, phone, village, district)").order("scheduled_at", { ascending: true }).limit(300); if (pid) x = x.eq("patient_id", pid); return q(x); },
+    createAppointment: function (row) { return q(sb().from("appointments").insert(row).select().single()); },
+    updAppointment: function (id, p) { return q(sb().from("appointments").update(p).eq("id", id)); },
+    teleconsults: function (pid) { var x = sb().from("teleconsults").select("*, patients(full_name, phone, village, district)").order("created_at", { ascending: false }).limit(200); if (pid) x = x.eq("patient_id", pid); return q(x); },
+    createTele: function (row) { return q(sb().from("teleconsults").insert(row).select().single()); },
+    updTele: function (id, p) { return q(sb().from("teleconsults").update(p).eq("id", id)); },
+    // MFine proxy (secrets stay in the `mfine` edge function; never in this file)
+    mfine: function (op, body, id) {
+      return sb().functions.invoke("mfine", { body: { op: op, body: body, id: id } }).then(function (r) {
+        if (r.error) {
+          var c = r.error.context;
+          if (c && typeof c.json === "function") return c.json().then(function (j) { return { error: (j && j.error) || r.error.message }; }, function () { return { error: r.error.message }; });
+          return { error: r.error.message };
+        }
+        var d = r.data || {};
+        if (d.error) return { error: d.error };
+        if (d.ok === false) { var m = d.data && (d.data.message || d.data.error); return { error: "MFine error " + (d.status || "") + (m ? ": " + m : ""), data: d.data }; }
+        return { data: d.data };
+      }, function (e) { return { error: (e && e.message) || String(e) }; });
+    }
   };
 
   /* ---------- storage helpers (reports bucket) ---------- */
@@ -305,6 +325,17 @@
     var pa = predict(scr);
     holder.appendChild(h("div", { class: "bhx-banner " + pa.cls }, [h("h3", {}, [pa.title]), h("p", {}, [pa.body])]));
 
+    // appointments — book + upcoming
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["📅 Appointments"]));
+    var apList = h("div", { style: "margin-top:4px" });
+    function reloadAppts() { DB.appointments(p.id).then(function (r) { drawAppts(apList, r.data || [], false, reloadAppts); }); }
+    bookApptForm(holder, p, reloadAppts);
+    holder.appendChild(apList);
+    reloadAppts();
+
+    // teleconsultation (MFine video consult)
+    teleSection(holder, p);
+
     // latest vitals tiles
     var last = scr.length ? scr[scr.length - 1] : null;
     if (last) {
@@ -494,6 +525,206 @@
   }
 
   /* ====================================================================
+     APPOINTMENTS — shared booking form + list (patient books, staff manage)
+     ==================================================================== */
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function apptTimes() { var out = []; for (var hh = 9; hh <= 16; hh++) { out.push(("0" + hh).slice(-2) + ":00"); if (hh < 16) out.push(("0" + hh).slice(-2) + ":30"); } return out; }
+  function apptChip(st) {
+    var m = { booked: ["blue", "BOOKED"], confirmed: ["green", "CONFIRMED"], completed: ["green", "COMPLETED"], cancelled: ["red", "CANCELLED"] };
+    var x = m[st] || ["blue", (st || "booked").toUpperCase()];
+    return h("span", { class: "bhx-chip " + x[0] }, [x[1]]);
+  }
+
+  function bookApptForm(host, patient, onDone) {
+    var card = h("div", { class: "bhx-card" });
+    card.appendChild(h("div", { class: "bhx-name", style: "font-size:14px;margin-bottom:6px" }, ["📅 Book an appointment"]));
+    var fac = inp(card, "Facility / clinic", "Nearest PHC / Ayushman Arogya Mandir");
+    if (patient.district) fac.value = patient.district + " PHC / Ayushman Arogya Mandir";
+    var dcol = h("div", {}); dcol.appendChild(h("label", { class: "bhx-lbl" }, ["Date"]));
+    var dIn = h("input", { class: "bhx-input", type: "date" }); dIn.value = ymd(new Date(Date.now() + 86400000)); dIn.min = ymd(new Date()); dcol.appendChild(dIn);
+    var tcol = h("div", {}); tcol.appendChild(h("label", { class: "bhx-lbl" }, ["Time"]));
+    var tSel = h("select", { class: "bhx-select", style: "width:100%;max-width:none" });
+    apptTimes().forEach(function (tt) { tSel.appendChild(h("option", { value: tt }, [tt])); });
+    tSel.value = "10:00"; tcol.appendChild(tSel);
+    card.appendChild(h("div", { class: "bhx-row" }, [dcol, tcol]));
+    var reason = inp(card, "Reason (optional)", "Follow-up, BP check, fever…");
+    var msg = h("div", {}); card.appendChild(msg);
+    var btn = h("button", { class: "bhx-btn", style: "margin-top:10px" }, ["Book appointment"]); card.appendChild(btn);
+    btn.addEventListener("click", function () {
+      msg.className = ""; msg.textContent = "";
+      if (!dIn.value) { msg.className = "bhx-err"; msg.textContent = "Please pick a date."; return; }
+      var iso; try { iso = new Date(dIn.value + "T" + tSel.value + ":00").toISOString(); } catch (e) { msg.className = "bhx-err"; msg.textContent = "Invalid date/time."; return; }
+      btn.disabled = true; btn.textContent = "Booking…";
+      DB.createAppointment({ patient_id: patient.id, facility_name: (fac.value || "").trim() || null, kind: "opd", reason: (reason.value || "").trim() || null, scheduled_at: iso, status: "booked", booked_by: (state.profile && state.profile.id) || null })
+        .then(function (r) {
+          btn.disabled = false; btn.textContent = "Book appointment";
+          if (r.error) { msg.className = "bhx-err"; msg.textContent = "⚠️ " + r.error; return; }
+          reason.value = ""; msg.className = "bhx-ok"; msg.textContent = "✅ Appointment booked.";
+          onDone && onDone();
+        });
+    });
+    host.appendChild(card);
+  }
+
+  function drawAppts(host, rows, staff, onChange) {
+    clear(host);
+    if (!rows.length) { host.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["📅"]), staff ? "No appointments scheduled." : "No appointments yet. Book one above."])])); return; }
+    rows.forEach(function (a) {
+      var who = staff ? ((a.patients && a.patients.full_name) || "Patient") : (a.facility_name || "Clinic");
+      var sub = staff ? (((a.patients && a.patients.phone) || "") + (a.facility_name ? " · " + a.facility_name : "")) : "";
+      var card = h("div", { class: "bhx-card" }, [
+        h("div", { class: "bhx-between" }, [
+          h("div", {}, [
+            h("div", { class: "bhx-name" }, [who]),
+            h("div", { class: "bhx-meta" }, ["🗓️ " + fmt(a.scheduled_at) + (a.kind === "follow_up" ? " · follow-up" : "") + (a.reason ? " · " + a.reason : "")]),
+            sub ? h("div", { class: "bhx-time" }, [sub]) : null
+          ]),
+          apptChip(a.status)
+        ])
+      ]);
+      var active = a.status === "booked" || a.status === "confirmed";
+      if (active) {
+        var row = h("div", { style: "display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" });
+        if (staff) {
+          if (a.status === "booked") row.appendChild(h("button", { class: "bhx-btn green sm", onclick: function () { DB.updAppointment(a.id, { status: "confirmed" }).then(onChange); } }, ["Confirm"]));
+          row.appendChild(h("button", { class: "bhx-btn sm", onclick: function () { DB.updAppointment(a.id, { status: "completed" }).then(onChange); } }, ["Mark done"]));
+        }
+        row.appendChild(h("button", { class: "bhx-btn sm bhx-del", onclick: function () { DB.updAppointment(a.id, { status: "cancelled" }).then(onChange); } }, ["Cancel"]));
+        card.appendChild(row);
+      }
+      host.appendChild(card);
+    });
+  }
+
+  /* ====================================================================
+     TELECONSULTATION (MFine) — patient books a video consult; secrets stay
+     server-side in the `mfine` edge function. See teleconsults_setup.sql.
+     ==================================================================== */
+  function mfPhone(raw) { var d = String(raw || "").replace(/\D/g, ""); if (d.length === 10) return "91" + d; if (d.length === 11 && d[0] === "0") return "91" + d.slice(1); if (d.length === 12 && d.slice(0, 2) === "91") return d; return d; }
+  function mfUserDetails(p) {
+    var dob = p.dob ? (p.dob + " 00:00:00") : (p.age ? ((new Date().getFullYear() - p.age) + "-01-01 00:00:00") : "1990-01-01 00:00:00");
+    var gender = p.gender ? (String(p.gender)[0].toUpperCase() + String(p.gender).slice(1).toLowerCase()) : "Male";
+    var ud = { name: p.full_name || "Patient", phone: mfPhone(p.phone), gender: gender, dateOfBirth: dob };
+    if (p.email) ud.email = p.email;
+    ud.profileDetails = { name: p.full_name || "Patient", dateOfBirth: dob, gender: gender, relation: "Self" };
+    return ud;
+  }
+  function mfList(d) { if (!d) return []; var a = Array.isArray(d) ? d : (d.data || d.list || d.specializations || d.doctors || d.items || d.result || d.records || []); return Array.isArray(a) ? a : []; }
+  function mfId(o) { return o.id || o.specializationId || o.doctorId || o._id || o.code || o.value; }
+  function mfName(o, fb) { return o.name || o.title || o.label || o.fullName || o.displayName || fb || ""; }
+  function mfJoinUrl(chatUrl, userId, accessToken, refreshId) {
+    if (!chatUrl) return null;
+    var base = /^https?:\/\//.test(chatUrl) ? chatUrl : ("https://" + chatUrl);
+    var sep = base.indexOf("?") >= 0 ? "&" : "?";
+    return base + sep + "userId=" + encodeURIComponent(userId || "") + "&accessToken=" + encodeURIComponent(accessToken || "") + "&refreshToken=" + encodeURIComponent(refreshId || "");
+  }
+
+  function drawTele(host, rows, patientForJoin, onChange) {
+    clear(host);
+    var staff = !patientForJoin;
+    if (!rows.length) { host.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, [h("span", { class: "e" }, ["📹"]), staff ? "No video consultations yet." : "No video consultations yet. Book one above."])])); return; }
+    rows.forEach(function (t) {
+      var who = staff ? ((t.patients && t.patients.full_name) || "Patient") : (t.doctor_name || "Doctor");
+      var meta = (t.specialization ? t.specialization + " · " : "") + "📹 " + (t.scheduled_at ? fmt(t.scheduled_at) : fmtD(t.created_at));
+      var card = h("div", { class: "bhx-card" }, [
+        h("div", { class: "bhx-between" }, [
+          h("div", {}, [
+            h("div", { class: "bhx-name" }, [who]),
+            h("div", { class: "bhx-meta" }, [meta]),
+            staff && t.patients ? h("div", { class: "bhx-time" }, [(t.patients.phone || "")]) : null
+          ]),
+          apptChip(t.status)
+        ])
+      ]);
+      if (t.prescription_url) card.appendChild(h("a", { class: "bhx-btn ghost sm", href: t.prescription_url, target: "_blank", style: "display:inline-flex;width:auto;text-decoration:none;margin-top:10px" }, ["📄 Prescription"]));
+      if (patientForJoin && t.chat_room_url && t.status !== "cancelled" && t.status !== "completed") {
+        var jb = h("button", { class: "bhx-btn sm", style: "margin-top:10px" }, ["📹 Join consult"]);
+        jb.addEventListener("click", function () {
+          jb.disabled = true; jb.textContent = "Starting…";
+          DB.mfine("login", { userDetails: mfUserDetails(patientForJoin) }).then(function (r) {
+            jb.disabled = false; jb.textContent = "📹 Join consult";
+            if (r.error) { alert("Could not start the consult:\n\n" + r.error); return; }
+            var d = r.data || {};
+            var u = mfJoinUrl(t.chat_room_url, d.userId || t.mfine_user_id, d.accessToken, d.refreshToken && d.refreshToken.id);
+            if (u) window.open(u, "_blank"); else alert("Consult link is unavailable.");
+          });
+        });
+        card.appendChild(jb);
+      }
+      host.appendChild(card);
+    });
+  }
+
+  function teleSection(holder, p) {
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["📹 Video consultation"]));
+    var card = h("div", { class: "bhx-card" });
+    var flow = h("div", {});
+    var startBtn = h("button", { class: "bhx-btn" }, ["📹 Book a video consultation"]);
+    card.appendChild(flow); card.appendChild(startBtn);
+    holder.appendChild(card);
+    card.appendChild(h("div", { class: "bhx-note" }, ["Consult a doctor by video through MFine. You'll get a secure link to join; your prescription appears in your PHR after the consult."]));
+    var listHost = h("div", { style: "margin-top:4px" }); holder.appendChild(listHost);
+    function reloadList() { DB.teleconsults(p.id).then(function (r) { drawTele(listHost, r.data || [], p, reloadList); }); }
+    reloadList();
+
+    function addCancel(label) { flow.appendChild(h("button", { class: "bhx-btn ghost sm", style: "margin-top:10px", onclick: function () { clear(flow); startBtn.style.display = ""; } }, [label || "Cancel"])); }
+
+    startBtn.addEventListener("click", function () {
+      startBtn.style.display = "none"; clear(flow);
+      var m = h("div", { class: "bhx-note" }, ["Loading specializations…"]); flow.appendChild(m);
+      DB.mfine("specializations").then(function (r) {
+        clear(flow);
+        if (r.error) { flow.appendChild(h("div", { class: "bhx-err" }, ["⚠️ " + r.error])); addCancel(); return; }
+        var specs = mfList(r.data);
+        if (!specs.length) { flow.appendChild(h("div", { class: "bhx-empty" }, ["No specializations available."])); addCancel(); return; }
+        flow.appendChild(h("label", { class: "bhx-lbl" }, ["1. Choose a specialization"]));
+        var sel = h("select", { class: "bhx-select", style: "width:100%;max-width:none" });
+        sel.appendChild(h("option", { value: "" }, ["Select…"]));
+        specs.forEach(function (s) { sel.appendChild(h("option", { value: mfId(s) }, [mfName(s, mfId(s))])); });
+        flow.appendChild(sel);
+        var dHost = h("div", { style: "margin-top:10px" }); flow.appendChild(dHost);
+        sel.addEventListener("change", function () { if (sel.value) loadDoctors(sel.value, sel.options[sel.selectedIndex].text, dHost); else clear(dHost); });
+        addCancel();
+      });
+    });
+
+    function loadDoctors(specId, specName, dHost) {
+      clear(dHost); dHost.appendChild(h("div", { class: "bhx-note" }, ["Loading doctors…"]));
+      DB.mfine("doctors", { userDetails: mfUserDetails(p), filters: [{ selectedItems: [{ specializationId: specId }] }] }).then(function (r) {
+        clear(dHost);
+        if (r.error) { dHost.appendChild(h("div", { class: "bhx-err" }, ["⚠️ " + r.error])); return; }
+        var docs = mfList(r.data);
+        if (!docs.length) { dHost.appendChild(h("div", { class: "bhx-empty" }, ["No doctors found for this specialization."])); return; }
+        dHost.appendChild(h("label", { class: "bhx-lbl" }, ["2. Choose a doctor"]));
+        docs.forEach(function (doc) {
+          var id = mfId(doc), nm = mfName(doc, "Doctor");
+          var sub = [doc.specialization || doc.specializationName || specName, (doc.experience || doc.experienceYears) ? (doc.experience || doc.experienceYears) + " yrs" : null, (doc.fee || doc.consultationFee || doc.price) ? ("₹" + (doc.fee || doc.consultationFee || doc.price)) : null].filter(Boolean).join(" · ");
+          dHost.appendChild(h("div", { class: "bhx-drill" }, [
+            h("div", { class: "bhx-drill-main" }, [h("div", { class: "bhx-name" }, [nm]), sub ? h("div", { class: "bhx-meta" }, [sub]) : null]),
+            h("button", { class: "bhx-btn green sm", onclick: function () { createCase(id, nm, specName); } }, ["Book"])
+          ]));
+        });
+      });
+    }
+
+    function createCase(doctorId, doctorName, specName) {
+      clear(flow); flow.appendChild(h("div", { class: "bhx-note" }, ["Creating your consultation…"]));
+      DB.mfine("createCase", { userDetails: mfUserDetails(p), doctorId: doctorId }).then(function (r) {
+        clear(flow);
+        if (r.error) { flow.appendChild(h("div", { class: "bhx-err" }, ["⚠️ " + r.error])); addCancel(); return; }
+        var d = r.data || {}; var dd = d.data || d;
+        var caseId = dd.caseId || dd.case_id, chatUrl = dd.chatRoomUrl || dd.chat_room_url, userId = dd.userId, token = dd.accessToken, refreshId = dd.refreshToken && dd.refreshToken.id;
+        DB.createTele({ patient_id: p.id, case_id: caseId || null, chat_room_url: chatUrl || null, mfine_user_id: userId || null, specialization: specName || null, doctor_name: doctorName || null, status: "created", created_by: (state.profile && state.profile.id) || null }).then(reloadList);
+        flow.appendChild(h("div", { class: "bhx-ok" }, ["✅ Consultation booked with " + (doctorName || "doctor") + "."]));
+        var join = mfJoinUrl(chatUrl, userId, token, refreshId);
+        if (join) flow.appendChild(h("a", { class: "bhx-btn", href: join, target: "_blank", style: "display:inline-flex;width:auto;text-decoration:none;margin-top:8px" }, ["📹 Join video consult now"]));
+        else flow.appendChild(h("div", { class: "bhx-note" }, ["Booked. Use \"Join consult\" below when the doctor is ready."]));
+        addCancel("Done");
+      });
+    }
+  }
+
+  /* ====================================================================
      PHC / ASHA
      ==================================================================== */
   function phcDash(wrap) {
@@ -512,7 +743,11 @@
     var msg = h("div", {}); form.appendChild(msg);
     var btn = h("button", { class: "bhx-btn" }, ["Register patient"]); form.appendChild(btn);
     wrap.appendChild(form);
-    var listSec = h("div", {}); wrap.appendChild(listSec);
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["Upcoming appointments"]));
+    var apSec = h("div", {}); wrap.appendChild(apSec);
+    function reloadAp() { DB.appointments().then(function (r) { drawAppts(apSec, (r.data || []).filter(function (a) { return a.status === "booked" || a.status === "confirmed"; }), true, reloadAp); }); }
+    reloadAp();
+    var listSec = h("div", { style: "margin-top:16px" }); wrap.appendChild(listSec);
     function reload() {
       clear(listSec);
       listSec.appendChild(h("div", { class: "bhx-sec" }, ["🧑‍🤝‍🧑 Patients"]));
@@ -562,6 +797,14 @@
      DOCTOR
      ==================================================================== */
   function doctorDash(wrap) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["Upcoming appointments"]));
+    var apSec = h("div", {}); wrap.appendChild(apSec);
+    function reloadAp() { DB.appointments().then(function (r) { drawAppts(apSec, (r.data || []).filter(function (a) { return a.status === "booked" || a.status === "confirmed"; }), true, reloadAp); }); }
+    reloadAp();
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["Video consultations"]));
+    var tSec = h("div", {}); wrap.appendChild(tSec);
+    function reloadTe() { DB.teleconsults().then(function (r) { drawTele(tSec, r.data || [], null, reloadTe); }); }
+    reloadTe();
     wrap.appendChild(h("div", { class: "bhx-h" }, ["Incoming screenings"]));
     var sec = h("div", {}); wrap.appendChild(sec);
     function reload() {
@@ -684,7 +927,15 @@
           var callB = h("button", { class: "bhx-btn ghost sm" }, ["📞 Call"]);
           smsB.addEventListener("click", function () { sendAlert(phone, alertMsg, "sms", smsB); });
           callB.addEventListener("click", function () { sendAlert(phone, alertMsg, "call", callB); });
-          arow.appendChild(smsB); arow.appendChild(callB);
+          var bookB = h("button", { class: "bhx-btn green sm" }, ["📅 Book follow-up"]);
+          bookB.addEventListener("click", function () {
+            bookB.disabled = true; bookB.textContent = "Booking…";
+            var tmr = new Date(Date.now() + 86400000); tmr.setHours(10, 0, 0, 0);
+            var dist = rf.patients && rf.patients.district;
+            DB.createAppointment({ patient_id: rf.patient_id, facility_name: (dist ? dist + " PHC / Ayushman Arogya Mandir" : "Nearest PHC / Ayushman Arogya Mandir"), kind: "follow_up", reason: "Red-alert follow-up", scheduled_at: tmr.toISOString(), status: "booked", booked_by: (state.profile && state.profile.id) || null })
+              .then(function (r) { bookB.disabled = false; bookB.textContent = r.error ? "⚠️ Failed" : "Booked ✓"; setTimeout(function () { bookB.textContent = "📅 Book follow-up"; }, 2600); });
+          });
+          arow.appendChild(smsB); arow.appendChild(callB); arow.appendChild(bookB);
           card.appendChild(arow);
           card.appendChild(h("div", { class: "bhx-note" }, ["📩 SMS and 📞 voice call go out via Twilio to " + (phone || "the patient") + ". Live once the Twilio gateway is configured; otherwise you'll see a setup message."]));
           sec.appendChild(card);
