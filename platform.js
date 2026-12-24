@@ -74,7 +74,9 @@
       function c(t, mod) { var x = sb().from(t).select("*", { count: "exact", head: true }); if (mod) x = mod(x); return x.then(function (r) { return r.count || 0; }); }
       return Promise.all([c("patients"), c("screenings"), c("screenings", function (x) { return x.eq("risk", "red"); }), c("referrals"), c("consultations")])
         .then(function (a) { return { patients: a[0], screenings: a[1], red: a[2], referrals: a[3], consults: a[4] }; });
-    }
+    },
+    geoPatients: function () { return q(sb().from("patients").select("id, full_name, phone, village, panchayat, taluka, district, state").limit(5000)); },
+    geoScreenings: function () { return q(sb().from("screenings").select("risk, patients(village, panchayat, taluka, district, state)").limit(5000)); }
   };
 
   /* ---------- state ---------- */
@@ -219,6 +221,7 @@
     else if (role === "pharmacy") pharmacyDash(wrap);
     else if (role === "lab") labDash(wrap);
     else if (role === "bpo") bpoDash(wrap);
+    else if (role === "gov" || role === "admin") govDash(wrap, rd);
     else statsDash(wrap, rd);
   }
 
@@ -425,7 +428,13 @@
     var fn = inp(form, "Name", "Patient's name");
     var ph = inp(form, "Mobile", "+9198XXXXXXXX", "tel");
     var roww = h("div", { class: "bhx-row" }); form.appendChild(roww);
-    var ag = inp(roww, "Age", "45"); var vl = inp(roww, "Village / area", "Village");
+    var ag = inp(roww, "Age", "45"); var vl = inp(roww, "Village", "Village");
+    var pmeta = (state.profile && state.profile.meta) || {};
+    var r1 = h("div", { class: "bhx-row" }); form.appendChild(r1);
+    var st = inp(r1, "State", "State"); var di = inp(r1, "District", "District");
+    var r2 = h("div", { class: "bhx-row" }); form.appendChild(r2);
+    var tk = inp(r2, "Taluka / Block", "Taluka"); var pn = inp(r2, "Gram Panchayat", "Panchayat");
+    if (pmeta.district) di.value = pmeta.district;
     var msg = h("div", {}); form.appendChild(msg);
     var btn = h("button", { class: "bhx-btn" }, ["Register patient"]); form.appendChild(btn);
     wrap.appendChild(form);
@@ -450,8 +459,8 @@
     btn.addEventListener("click", function () {
       msg.textContent = ""; if (!(fn.value || "").trim()) { msg.className = "bhx-err"; msg.textContent = "Name is required"; return; }
       btn.disabled = true;
-      DB.createPatient({ full_name: fn.value.trim(), phone: (ph.value || "").trim(), age: ag.value ? parseInt(ag.value) : null, village: (vl.value || "").trim(), centre_id: (state.profile && state.profile.centre_id) || null })
-        .then(function (r) { btn.disabled = false; if (r.error) { msg.className = "bhx-err"; msg.textContent = r.error; return; } fn.value = ph.value = ag.value = vl.value = ""; msg.className = "bhx-ok"; msg.textContent = "✅ Patient registered!"; reload(); });
+      DB.createPatient({ full_name: fn.value.trim(), phone: (ph.value || "").trim(), age: ag.value ? parseInt(ag.value) : null, village: (vl.value || "").trim(), panchayat: (pn.value || "").trim() || null, taluka: (tk.value || "").trim() || null, district: (di.value || "").trim() || null, state: (st.value || "").trim() || null, centre_id: (state.profile && state.profile.centre_id) || null })
+        .then(function (r) { btn.disabled = false; if (r.error) { msg.className = "bhx-err"; msg.textContent = r.error; return; } fn.value = ph.value = ag.value = vl.value = pn.value = tk.value = ""; msg.className = "bhx-ok"; msg.textContent = "✅ Patient registered!"; reload(); });
     });
     reload();
   }
@@ -587,7 +596,128 @@
         tiles.appendChild(h("div", { class: "bhx-tile" }, [h("div", { class: "n", style: "color:" + t[2] }, [String(t[1])]), h("div", { class: "l" }, [t[0]])]));
       });
     });
-    wrap.appendChild(h("div", { class: "bhx-note" }, ["Live counts across the Bharat HIE network. Panchayat → Country drill-down filters are coming next."]));
+    wrap.appendChild(h("div", { class: "bhx-note" }, ["Live counts across the Bharat HIE network."]));
+  }
+
+  /* ====================================================================
+     GOVERNMENT — Panchayat → Country drill-down
+     Country (India) → State → District → Taluka / Block → Gram Panchayat → Village
+     ==================================================================== */
+  var GEO_LEVELS = [
+    { key: "state", child: "States" },
+    { key: "district", child: "Districts" },
+    { key: "taluka", child: "Talukas / Blocks" },
+    { key: "panchayat", child: "Gram Panchayats" },
+    { key: "village", child: "Villages" }
+  ];
+
+  function govDash(wrap, rd) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["National health monitor"]));
+    var holder = h("div", {}); wrap.appendChild(holder);
+    holder.appendChild(h("div", { class: "bhx-spin" }, ["Loading geography…"]));
+    Promise.all([DB.geoPatients(), DB.geoScreenings()]).then(function (res) {
+      var patients = res[0].data || [];
+      var scr = (res[1].data || []).map(function (s) {
+        var p = s.patients || {};
+        return { risk: s.risk, state: p.state, district: p.district, taluka: p.taluka, panchayat: p.panchayat, village: p.village };
+      });
+      var path = {};      // selected geo filters, e.g. {state:"Maharashtra"}
+      var filterTxt = "";
+
+      function match(row, pth) { for (var k in pth) { if ((row[k] || "") !== pth[k]) return false; } return true; }
+      function depth() { return Object.keys(path).length; }
+      function totals(pth) {
+        var t = { patients: 0, screenings: 0, red: 0, elevated: 0 };
+        patients.forEach(function (p) { if (match(p, pth)) t.patients++; });
+        scr.forEach(function (s) { if (match(s, pth)) { t.screenings++; if (s.risk === "red") t.red++; else if (s.risk === "elevated") t.elevated++; } });
+        return t;
+      }
+      function summarize(pth, childKey) {
+        var map = {};
+        function ensure(v) { if (!map[v]) map[v] = { region: v, patients: 0, screenings: 0, red: 0, elevated: 0 }; return map[v]; }
+        patients.forEach(function (p) { if (match(p, pth)) ensure(p[childKey] || "(unspecified)").patients++; });
+        scr.forEach(function (s) { if (match(s, pth)) { var m = ensure(s[childKey] || "(unspecified)"); m.screenings++; if (s.risk === "red") m.red++; else if (s.risk === "elevated") m.elevated++; } });
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.red - a.red || b.patients - a.patients || String(a.region).localeCompare(String(b.region)); });
+      }
+      function drillTo(key, val) { if (val === "(unspecified)") return; path[key] = val; filterTxt = ""; renderLevel(); }
+      function goUp(upto) { GEO_LEVELS.map(function (l) { return l.key; }).slice(upto).forEach(function (k) { delete path[k]; }); filterTxt = ""; renderLevel(); }
+
+      function renderLevel() {
+        clear(holder);
+        var d = depth();
+
+        // breadcrumb
+        var crumbs = h("div", { class: "bhx-crumbs" });
+        var trail = [{ label: "🇮🇳 India", upto: 0 }];
+        GEO_LEVELS.slice(0, d).forEach(function (lvl, i) { trail.push({ label: path[lvl.key], upto: i + 1 }); });
+        trail.forEach(function (c, i) {
+          if (i > 0) crumbs.appendChild(h("span", { class: "sep" }, ["›"]));
+          crumbs.appendChild(h("button", { class: "bhx-crumb" + (i === trail.length - 1 ? " on" : ""), onclick: function () { goUp(c.upto); } }, [c.label]));
+        });
+        holder.appendChild(crumbs);
+
+        // overview tiles for current scope
+        var scopeName = d === 0 ? "All India" : path[GEO_LEVELS[d - 1].key];
+        var t = totals(path);
+        holder.appendChild(h("div", { class: "bhx-sec" }, ["📍 " + scopeName + " — overview"]));
+        var tiles = h("div", { class: "bhx-tiles" });
+        [["Patients", t.patients, "#0057B8"], ["Screenings", t.screenings, "#138808"], ["Red alerts", t.red, "#C1121F"], ["Elevated", t.elevated, "#B45309"]].forEach(function (x) {
+          tiles.appendChild(h("div", { class: "bhx-tile" }, [h("div", { class: "n", style: "color:" + x[1 + 1] }, [String(x[1])]), h("div", { class: "l" }, [x[0]])]));
+        });
+        holder.appendChild(tiles);
+
+        // deepest level: list patients
+        if (d >= GEO_LEVELS.length) {
+          holder.appendChild(h("div", { class: "bhx-sec" }, ["🧑 Patients in " + path.village]));
+          var pl = patients.filter(function (p) { return match(p, path); });
+          if (!pl.length) holder.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["No patients recorded here."])]));
+          pl.forEach(function (p) {
+            holder.appendChild(h("div", { class: "bhx-card" }, [
+              h("div", { class: "bhx-name" }, [p.full_name]),
+              h("div", { class: "bhx-meta" }, [(p.phone || "no phone") + " · " + [p.village, p.taluka, p.district, p.state].filter(Boolean).join(", ")])
+            ]));
+          });
+          return;
+        }
+
+        // child regions list with drill-down
+        var lvl = GEO_LEVELS[d];
+        var rows = summarize(path, lvl.key);
+        holder.appendChild(h("div", { class: "bhx-between" }, [
+          h("div", { class: "bhx-sec", style: "margin:0" }, ["🗺️ " + lvl.child + " (" + rows.length + ")"]),
+          t.red ? h("span", { class: "bhx-chip red" }, [t.red + " red alerts"]) : null
+        ]));
+        if (rows.length > 6) {
+          var fin = h("input", { class: "bhx-input bhx-filter", placeholder: "Filter " + lvl.child.toLowerCase() + "…", value: filterTxt });
+          fin.addEventListener("input", function () { filterTxt = fin.value; redrawList(); });
+          holder.appendChild(fin);
+        }
+        var listHost = h("div", {}); holder.appendChild(listHost);
+        redrawList();
+
+        function redrawList() {
+          clear(listHost);
+          var shown = rows.filter(function (r) { return !filterTxt || String(r.region).toLowerCase().indexOf(filterTxt.toLowerCase()) >= 0; });
+          if (!shown.length) { listHost.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["No regions match."])])); return; }
+          shown.forEach(function (r) {
+            var pct = r.screenings ? Math.round(r.red / r.screenings * 100) : 0;
+            listHost.appendChild(h("div", { class: "bhx-drill" + (r.region === "(unspecified)" ? " dim" : ""), onclick: function () { drillTo(lvl.key, r.region); } }, [
+              h("div", { class: "bhx-drill-main" }, [
+                h("div", { class: "bhx-name" }, [r.region]),
+                h("div", { class: "bhx-meta" }, [r.patients + " patients · " + r.screenings + " screenings" + (r.screenings ? " · " + pct + "% red" : "")])
+              ]),
+              h("div", { class: "bhx-drill-right" }, [
+                r.red ? h("span", { class: "bhx-chip red" }, [String(r.red)]) : h("span", { class: "bhx-chip green" }, ["0"]),
+                h("span", { class: "bhx-arrow" }, ["›"])
+              ])
+            ]));
+          });
+        }
+      }
+
+      renderLevel();
+    });
+    wrap.appendChild(h("div", { class: "bhx-note" }, ["Tap any region to drill from India → State → District → Taluka → Gram Panchayat → Village. Counts are live from the HIE; regions are ranked by red alerts so hotspots surface first."]));
   }
 
   /* ---------- small input helpers ---------- */

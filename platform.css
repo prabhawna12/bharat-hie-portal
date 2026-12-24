@@ -139,5 +139,24 @@
 .bhx-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--bhx-sub); }
 .bhx-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .bhx-legend i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+/* ---------- Government drill-down (Panchayat → Country) ---------- */
+.bhx-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 4px 0 8px; }
+.bhx-crumb { border: 0; background: transparent; cursor: pointer; font-family: inherit;
+  font-size: 13px; font-weight: 700; color: var(--bhx-brand); padding: 4px 7px; border-radius: 8px; }
+.bhx-crumb:hover { background: var(--bhx-soft); }
+.bhx-crumb.on { color: var(--bhx-navy); cursor: default; }
+.bhx-crumbs .sep { color: #B6C2D1; font-size: 13px; }
+.bhx-filter { margin: 2px 0 10px; }
+.bhx-drill {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--bhx-card); border: 1px solid var(--bhx-line); border-left: 4px solid var(--bhx-brand);
+  border-radius: 12px; padding: 13px 15px; margin-bottom: 9px; cursor: pointer; transition: box-shadow .12s, transform .12s;
+}
+.bhx-drill:hover { box-shadow: 0 6px 16px rgba(2,20,48,.1); transform: translateY(-1px); }
+.bhx-drill.dim { border-left-color: #C7D2DE; cursor: default; opacity: .75; }
+.bhx-drill.dim:hover { box-shadow: none; transform: none; }
+.bhx-drill-main { min-width: 0; }
+.bhx-drill-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.bhx-arrow { font-size: 20px; color: #B6C2D1; font-weight: 700; line-height: 1; }
 .bhx-spin { text-align: center; padding: 40px; color: var(--bhx-sub); }
 @media (max-width: 560px) { .bhx-roles .bhx-role { font-size: 12px; } .bhx-wrap { padding: 16px 14px 56px; } }
