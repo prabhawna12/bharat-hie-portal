@@ -179,5 +179,11 @@
 .bhx-trow .c1 { font-weight: 700; color: var(--bhx-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bhx-thead { background: var(--bhx-bg); }
 .bhx-thead span { font-size: 11px !important; font-weight: 800 !important; color: var(--bhx-sub) !important; text-transform: uppercase; letter-spacing: .3px; }
+/* ---------- PHR documents / report upload ---------- */
+.bhx-fname { font-size: 12.5px; color: var(--bhx-sub); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.bhx-docrow { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; border: 1px solid var(--bhx-line); border-radius: 11px; margin-top: 9px; background: #F8FBFF; }
+.bhx-del { background: #fff !important; color: var(--bhx-red) !important; border: 1.4px solid var(--bhx-line) !important; }
+.bhx-del:hover { border-color: var(--bhx-red) !important; }
 .bhx-spin { text-align: center; padding: 40px; color: var(--bhx-sub); }
 @media (max-width: 560px) { .bhx-roles .bhx-role { font-size: 12px; } .bhx-wrap { padding: 16px 14px 56px; } }

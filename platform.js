@@ -78,8 +78,28 @@
     geoPatients: function () { return q(sb().from("patients").select("id, full_name, phone, village, panchayat, taluka, district, state, created_at").limit(5000)); },
     geoScreenings: function () { return q(sb().from("screenings").select("risk, patients(village, panchayat, taluka, district, state)").limit(5000)); },
     hmisScreenings: function () { return q(sb().from("screenings").select("risk, bp_sys, bp_dia, blood_sugar, spo2, created_at, patients(district, taluka, panchayat)").limit(8000)); },
-    hmisReferrals: function () { return q(sb().from("referrals").select("status, patients(district)").limit(5000)); }
+    hmisReferrals: function () { return q(sb().from("referrals").select("status, patients(district)").limit(5000)); },
+    documents: function (pid) { return q(sb().from("documents").select("*").eq("patient_id", pid).order("created_at", { ascending: false }).limit(100)); },
+    addDocument: function (row) { return q(sb().from("documents").insert(row).select().single()); },
+    delDocument: function (id) { return q(sb().from("documents").delete().eq("id", id)); }
   };
+
+  /* ---------- storage helpers (reports bucket) ---------- */
+  function uploadReport(file, patient, title, kind) {
+    var safe = (file.name || "file").replace(/[^\w.\-]+/g, "_");
+    var path = patient.id + "/" + Date.now() + "_" + safe;
+    return sb().storage.from("reports").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false })
+      .then(function (r) {
+        if (r.error) throw new Error(r.error.message);
+        return DB.addDocument({ patient_id: patient.id, title: (title || "").trim() || file.name, kind: kind || "report", file_url: path });
+      });
+  }
+  function openReport(path) {
+    return sb().storage.from("reports").createSignedUrl(path, 3600).then(function (r) {
+      if (r.error || !r.data) return null;
+      return r.data.signedUrl;
+    });
+  }
 
   /* ---------- state ---------- */
   var state = { session: null, profile: null, overlay: null, dash: null };
@@ -264,16 +284,17 @@
         ]));
         return;
       }
-      Promise.all([DB.screenings(p.id), DB.vitals(p.id), DB.prescriptions(p.id)]).then(function (res) {
+      Promise.all([DB.screenings(p.id), DB.vitals(p.id), DB.prescriptions(p.id), DB.documents(p.id)]).then(function (res) {
         var scr = (res[0].data || []).slice().reverse(); // oldest -> newest
         var vit = res[1].data || [];
         var rx = res[2].data || [];
-        renderPatient(holder, p, scr, vit, rx);
+        var docs = res[3].data || [];
+        renderPatient(holder, p, scr, vit, rx, docs);
       });
     });
   }
 
-  function renderPatient(holder, p, scr, vit, rx) {
+  function renderPatient(holder, p, scr, vit, rx, docs) {
     // profile card
     holder.appendChild(h("div", { class: "bhx-card" }, [
       h("div", { class: "bhx-name", style: "font-size:17px" }, [p.full_name]),
@@ -341,6 +362,56 @@
         ]),
         h("div", { class: "bhx-time" }, [fmt(s.created_at)])
       ]));
+    });
+
+    // uploaded documents & reports (PHR)
+    holder.appendChild(h("div", { class: "bhx-sec" }, ["📎 My reports & documents"]));
+    var dcard = h("div", { class: "bhx-card" });
+    var dtitle = h("input", { class: "bhx-input", placeholder: "Report title (e.g. Blood test — Jan)" });
+    var dkind = h("select", { class: "bhx-select", style: "max-width:none;margin-top:8px;width:100%" });
+    [["report", "Lab / test report"], ["prescription", "Prescription"], ["scan", "Scan / X-ray"], ["discharge", "Discharge summary"], ["other", "Other"]].forEach(function (o) { dkind.appendChild(h("option", { value: o[0] }, [o[1]])); });
+    var fileInput = h("input", { type: "file", accept: "application/pdf,image/*", style: "display:none" });
+    var fname = h("span", { class: "bhx-fname" }, ["No file chosen"]);
+    var pickBtn = h("label", { class: "bhx-btn ghost", style: "margin:0;display:inline-flex;width:auto;cursor:pointer;padding:9px 14px" }, ["📁 Choose file", fileInput]);
+    fileInput.addEventListener("change", function () { fname.textContent = fileInput.files[0] ? fileInput.files[0].name : "No file chosen"; });
+    var dmsg = h("div", {});
+    var upBtn = h("button", { class: "bhx-btn", style: "margin-top:10px" }, ["Upload to my PHR"]);
+    dcard.appendChild(dtitle); dcard.appendChild(dkind);
+    dcard.appendChild(h("div", { style: "display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap" }, [pickBtn, fname]));
+    dcard.appendChild(dmsg); dcard.appendChild(upBtn);
+    dcard.appendChild(h("div", { class: "bhx-note" }, ["PDF or image, up to 10 MB. Files are stored securely and only you and your care team can open them."]));
+    var dlist = h("div", { style: "margin-top:4px" }); dcard.appendChild(dlist);
+    holder.appendChild(dcard);
+
+    function drawDocs(arr) {
+      clear(dlist);
+      if (!arr.length) { dlist.appendChild(h("div", { class: "bhx-empty", style: "padding:14px" }, ["No documents uploaded yet."])); return; }
+      arr.forEach(function (dd) {
+        var acts = h("div", { style: "display:flex;gap:8px;flex:0 0 auto" });
+        var viewB = h("button", { class: "bhx-btn ghost sm", onclick: function () { viewB.textContent = "…"; openReport(dd.file_url).then(function (u) { viewB.textContent = "View"; if (u) window.open(u, "_blank"); else alert("Could not open file."); }); } }, ["View"]);
+        var delB = h("button", { class: "bhx-btn sm bhx-del", onclick: function () { delB.disabled = true; DB.delDocument(dd.id).then(reloadDocs); } }, ["Delete"]);
+        acts.appendChild(viewB); acts.appendChild(delB);
+        dlist.appendChild(h("div", { class: "bhx-docrow" }, [
+          h("div", { style: "min-width:0" }, [h("div", { class: "bhx-name", style: "font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, ["📄 " + (dd.title || "Document")]), h("div", { class: "bhx-time" }, [(dd.kind || "report") + " · " + fmt(dd.created_at)])]),
+          acts
+        ]));
+      });
+    }
+    function reloadDocs() { DB.documents(p.id).then(function (r) { drawDocs(r.data || []); }); }
+    drawDocs(docs || []);
+
+    upBtn.addEventListener("click", function () {
+      dmsg.className = ""; dmsg.textContent = "";
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) { dmsg.className = "bhx-err"; dmsg.textContent = "Please choose a file first."; return; }
+      if (f.size > 10 * 1024 * 1024) { dmsg.className = "bhx-err"; dmsg.textContent = "File too large (max 10 MB)."; return; }
+      upBtn.disabled = true; upBtn.textContent = "Uploading…";
+      uploadReport(f, p, dtitle.value, dkind.value).then(function () {
+        upBtn.disabled = false; upBtn.textContent = "Upload to my PHR";
+        dtitle.value = ""; fileInput.value = ""; fname.textContent = "No file chosen";
+        dmsg.className = "bhx-ok"; dmsg.textContent = "✅ Uploaded to your PHR.";
+        reloadDocs();
+      }).catch(function (e) { upBtn.disabled = false; upBtn.textContent = "Upload to my PHR"; dmsg.className = "bhx-err"; dmsg.textContent = "⚠️ " + (e && e.message || "Upload failed"); });
     });
 
     // add a self-reported vital
