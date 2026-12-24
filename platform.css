@@ -158,5 +158,26 @@
 .bhx-drill-main { min-width: 0; }
 .bhx-drill-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .bhx-arrow { font-size: 20px; color: #B6C2D1; font-weight: 700; line-height: 1; }
+/* ---------- District HMIS dashboard ---------- */
+.bhx-selrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; }
+.bhx-sellbl { font-size: 12.5px; font-weight: 800; color: var(--bhx-sub); }
+.bhx-select {
+  flex: 1; max-width: 340px; padding: 10px 12px; border: 1.4px solid var(--bhx-line); border-radius: 11px;
+  font-size: 14px; font-family: inherit; color: var(--bhx-ink); background: #F8FBFF; font-weight: 700; cursor: pointer;
+}
+.bhx-select:focus { border-color: var(--bhx-brand); background: #fff; outline: none; }
+.bhx-barrow { margin: 10px 0; }
+.bhx-barrow:first-child { margin-top: 2px; }
+.bhx-barrow-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--bhx-ink); margin-bottom: 5px; }
+.bhx-barrow-v { color: var(--bhx-sub); font-weight: 700; }
+.bhx-bar { height: 9px; background: var(--bhx-bg); border-radius: 6px; overflow: hidden; }
+.bhx-bar i { display: block; height: 100%; border-radius: 6px; min-width: 2px; transition: width .35s ease; }
+.bhx-trow { display: grid; grid-template-columns: 1fr 70px 64px 56px; align-items: center; gap: 6px;
+  padding: 10px 16px; border-bottom: 1px solid var(--bhx-line); font-size: 13px; }
+.bhx-trow:last-child { border-bottom: 0; }
+.bhx-trow > span:not(.c1) { text-align: center; font-weight: 700; color: var(--bhx-ink); }
+.bhx-trow .c1 { font-weight: 700; color: var(--bhx-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bhx-thead { background: var(--bhx-bg); }
+.bhx-thead span { font-size: 11px !important; font-weight: 800 !important; color: var(--bhx-sub) !important; text-transform: uppercase; letter-spacing: .3px; }
 .bhx-spin { text-align: center; padding: 40px; color: var(--bhx-sub); }
 @media (max-width: 560px) { .bhx-roles .bhx-role { font-size: 12px; } .bhx-wrap { padding: 16px 14px 56px; } }

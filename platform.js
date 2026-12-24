@@ -75,8 +75,10 @@
       return Promise.all([c("patients"), c("screenings"), c("screenings", function (x) { return x.eq("risk", "red"); }), c("referrals"), c("consultations")])
         .then(function (a) { return { patients: a[0], screenings: a[1], red: a[2], referrals: a[3], consults: a[4] }; });
     },
-    geoPatients: function () { return q(sb().from("patients").select("id, full_name, phone, village, panchayat, taluka, district, state").limit(5000)); },
-    geoScreenings: function () { return q(sb().from("screenings").select("risk, patients(village, panchayat, taluka, district, state)").limit(5000)); }
+    geoPatients: function () { return q(sb().from("patients").select("id, full_name, phone, village, panchayat, taluka, district, state, created_at").limit(5000)); },
+    geoScreenings: function () { return q(sb().from("screenings").select("risk, patients(village, panchayat, taluka, district, state)").limit(5000)); },
+    hmisScreenings: function () { return q(sb().from("screenings").select("risk, bp_sys, bp_dia, blood_sugar, spo2, created_at, patients(district, taluka, panchayat)").limit(8000)); },
+    hmisReferrals: function () { return q(sb().from("referrals").select("status, patients(district)").limit(5000)); }
   };
 
   /* ---------- state ---------- */
@@ -222,6 +224,7 @@
     else if (role === "lab") labDash(wrap);
     else if (role === "bpo") bpoDash(wrap);
     else if (role === "gov" || role === "admin") govDash(wrap, rd);
+    else if (role === "dist_hospital") hmisDash(wrap, rd);
     else statsDash(wrap, rd);
   }
 
@@ -718,6 +721,124 @@
       renderLevel();
     });
     wrap.appendChild(h("div", { class: "bhx-note" }, ["Tap any region to drill from India → State → District → Taluka → Gram Panchayat → Village. Counts are live from the HIE; regions are ranked by red alerts so hotspots surface first."]));
+  }
+
+  /* ====================================================================
+     DISTRICT HMIS DASHBOARD (dist_hospital role)
+     Health Management Information System — district-level indicators,
+     NCD screening outcomes, block-wise breakdown, monthly trend.
+     ==================================================================== */
+  function monthKey(t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
+  function monthLabel(k) { var p = k.split("-"); return new Date(p[0], p[1] - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "2-digit" }); }
+
+  function barRow(label, value, total, color) {
+    var pct = total ? Math.round(value / total * 100) : 0;
+    return h("div", { class: "bhx-barrow" }, [
+      h("div", { class: "bhx-barrow-top" }, [h("span", {}, [label]), h("span", { class: "bhx-barrow-v" }, [value + " · " + pct + "%"])]),
+      h("div", { class: "bhx-bar" }, [h("i", { style: "width:" + pct + "%;background:" + color })])
+    ]);
+  }
+
+  function hmisDash(wrap, rd) {
+    wrap.appendChild(h("div", { class: "bhx-h" }, ["District HMIS dashboard"]));
+    var holder = h("div", {}); wrap.appendChild(holder);
+    holder.appendChild(h("div", { class: "bhx-spin" }, ["Loading health indicators…"]));
+    Promise.all([DB.geoPatients(), DB.hmisScreenings(), DB.hmisReferrals()]).then(function (res) {
+      var patients = res[0].data || [];
+      var scr = (res[1].data || []).map(function (s) { var p = s.patients || {}; return { risk: s.risk, bp_sys: s.bp_sys, bp_dia: s.bp_dia, blood_sugar: s.blood_sugar, spo2: s.spo2, created_at: s.created_at, district: p.district, taluka: p.taluka, panchayat: p.panchayat }; });
+      var refs = (res[2].data || []).map(function (r) { return { status: r.status, district: (r.patients || {}).district }; });
+
+      var districts = {};
+      patients.forEach(function (p) { if (p.district) districts[p.district] = 1; });
+      var dlist = Object.keys(districts).sort();
+      var sel = (state.profile && state.profile.meta && state.profile.meta.district && districts[state.profile.meta.district]) ? state.profile.meta.district : (dlist[0] || "ALL");
+
+      render();
+
+      function inDist(row) { return sel === "ALL" ? true : (row.district || "") === sel; }
+
+      function render() {
+        clear(holder);
+        var P = patients.filter(inDist), S = scr.filter(inDist), R = refs.filter(inDist);
+
+        // district selector
+        var selRow = h("div", { class: "bhx-selrow" }, [h("span", { class: "bhx-sellbl" }, ["District"])]);
+        var dd = h("select", { class: "bhx-select" });
+        dd.appendChild(h("option", { value: "ALL" }, ["All districts (network)"]));
+        dlist.forEach(function (d) { var o = h("option", { value: d }, [d]); if (d === sel) o.setAttribute("selected", "selected"); dd.appendChild(o); });
+        dd.value = sel;
+        dd.addEventListener("change", function () { sel = dd.value; render(); });
+        selRow.appendChild(dd);
+        holder.appendChild(selRow);
+        holder.appendChild(h("div", { class: "bhx-meta", style: "margin:-2px 0 10px" }, [(sel === "ALL" ? "Whole network" : sel + " district") + " · " + P.length + " registered · " + S.length + " screenings"]));
+
+        // KPI tiles
+        var red = S.filter(function (s) { return s.risk === "red"; }).length;
+        var elev = S.filter(function (s) { return s.risk === "elevated"; }).length;
+        var htn = S.filter(function (s) { return (s.bp_sys >= 140) || (s.bp_dia >= 90); }).length;
+        var dia = S.filter(function (s) { return s.blood_sugar >= 200; }).length;
+        var lowO2 = S.filter(function (s) { return s.spo2 && s.spo2 < 94; }).length;
+        var openRef = R.filter(function (r) { return (r.status || "open") === "open"; }).length;
+        var tiles = h("div", { class: "bhx-tiles" });
+        [["Registered", P.length, "#0057B8"], ["Screenings", S.length, "#138808"], ["Red alerts", red, "#C1121F"], ["Open referrals", openRef, "#B45309"]].forEach(function (t) {
+          tiles.appendChild(h("div", { class: "bhx-tile" }, [h("div", { class: "n", style: "color:" + t[2] }, [String(t[1])]), h("div", { class: "l" }, [t[0]])]));
+        });
+        holder.appendChild(tiles);
+
+        // NCD screening outcomes
+        holder.appendChild(h("div", { class: "bhx-sec" }, ["🫀 NCD screening outcomes"]));
+        var ncd = h("div", { class: "bhx-card" });
+        ncd.appendChild(barRow("Hypertension (BP ≥140/90)", htn, S.length, "#C1121F"));
+        ncd.appendChild(barRow("Diabetes (sugar ≥200)", dia, S.length, "#B45309"));
+        ncd.appendChild(barRow("Low SpO₂ (<94%)", lowO2, S.length, "#6D28D9"));
+        holder.appendChild(ncd);
+
+        // risk distribution
+        holder.appendChild(h("div", { class: "bhx-sec" }, ["🚦 Risk distribution"]));
+        var rc = h("div", { class: "bhx-card" });
+        rc.appendChild(barRow("Red — urgent", red, S.length, "#C1121F"));
+        rc.appendChild(barRow("Elevated", elev, S.length, "#B45309"));
+        rc.appendChild(barRow("Normal", S.length - red - elev, S.length, "#138808"));
+        holder.appendChild(rc);
+
+        // block / taluka-wise breakdown
+        holder.appendChild(h("div", { class: "bhx-sec" }, ["🏘️ Block / Taluka-wise"]));
+        var byBlock = {};
+        function ens(b) { if (!byBlock[b]) byBlock[b] = { block: b, patients: 0, screenings: 0, red: 0 }; return byBlock[b]; }
+        P.forEach(function (p) { ens(p.taluka || "(unspecified)").patients++; });
+        S.forEach(function (s) { var m = ens(s.taluka || "(unspecified)"); m.screenings++; if (s.risk === "red") m.red++; });
+        var blocks = Object.keys(byBlock).map(function (k) { return byBlock[k]; }).sort(function (a, b) { return b.red - a.red || b.patients - a.patients; });
+        if (!blocks.length) holder.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["No block data yet."])]));
+        else {
+          var tbl = h("div", { class: "bhx-card", style: "padding:6px 0" });
+          tbl.appendChild(h("div", { class: "bhx-trow bhx-thead" }, [h("span", { class: "c1" }, ["Block / Taluka"]), h("span", {}, ["Patients"]), h("span", {}, ["Screen"]), h("span", {}, ["Red"])]));
+          blocks.forEach(function (b) {
+            tbl.appendChild(h("div", { class: "bhx-trow" }, [
+              h("span", { class: "c1" }, [b.block]),
+              h("span", {}, [String(b.patients)]),
+              h("span", {}, [String(b.screenings)]),
+              h("span", {}, [b.red ? h("span", { class: "bhx-chip red" }, [String(b.red)]) : h("span", { class: "bhx-chip green" }, ["0"])])
+            ]));
+          });
+          holder.appendChild(tbl);
+        }
+
+        // monthly screening trend
+        holder.appendChild(h("div", { class: "bhx-sec" }, ["📈 Screening trend (monthly)"]));
+        var byMon = {};
+        S.forEach(function (s) { if (!s.created_at) return; var k = monthKey(s.created_at); if (!byMon[k]) byMon[k] = { total: 0, red: 0 }; byMon[k].total++; if (s.risk === "red") byMon[k].red++; });
+        var mk = Object.keys(byMon).sort();
+        if (mk.length >= 1) {
+          var card = h("div", { class: "bhx-card" });
+          card.appendChild(lineChart([
+            { label: "Screenings", color: "#0057B8", pts: mk.map(function (k) { return { t: k + "-01", v: byMon[k].total }; }) },
+            { label: "Red alerts", color: "#C1121F", pts: mk.map(function (k) { return { t: k + "-01", v: byMon[k].red }; }) }
+          ], "per month"));
+          holder.appendChild(card);
+        } else holder.appendChild(h("div", { class: "bhx-card" }, [h("div", { class: "bhx-empty" }, ["Not enough data for a trend yet."])]));
+      }
+    });
+    wrap.appendChild(h("div", { class: "bhx-note" }, ["District HMIS aggregates live screenings into NCD, risk and block-wise indicators — the kind of report a District Health Officer files. Pick a district above; data grows as PHCs register and screen."]));
   }
 
   /* ---------- small input helpers ---------- */
