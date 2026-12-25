@@ -282,3 +282,12 @@ Every service maps to an archetype in `provdash.js` (clinical, diagnostics, stor
 `backend/pharmacy/` is the full Node.js + PostgreSQL pharmacy module (see its README to run it).
 
 Automated tests set `localStorage['bh-gate-auto'] = 'user'` to skip the picker; do not set this in production.
+
+## Modern premium design (premium.src.css → premium.css, premium.js)
+A design layer loaded after every other stylesheet. The home-page hero (`.bx-photo`) is left exactly as it was.
+- Glass header with a tricolour hairline, pill navigation, rounded selects and a gradient Register button; compact brand-only header on mobile.
+- Plus Jakarta Sans (SIL Open Font License, files in `fonts/`) embedded in premium.css so it works offline.
+- Indigo → violet gradient accents; service tiles as rounded cards with a gradient ring on hover; gradient "one record" band; FAQ accordions; dark ticker band; gradient footer CTA and readable footer links.
+- Module dashboards, the "Who are you?" gate and provider dashboards use the same accents.
+- Edit `premium.src.css`, then run `python3 build_premium.py` to rebuild `premium.css`.
+- `theme.js` skips premium.css and leaves buttons inside the premium areas alone (see `PM_KEEP`).

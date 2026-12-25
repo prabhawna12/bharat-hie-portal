@@ -42,7 +42,7 @@
  html:not(#_):not(#__) body .ss-tile{min-height:128px!important;padding:12px 6px!important;gap:8px!important;border-radius:16px!important}
  html:not(#_):not(#__) body .ss-tile .ic{width:62px!important;height:62px!important}
  html:not(#_):not(#__) body .ss-tile .ic svg,html:not(#_):not(#__) body .ss-tile .ic img{width:36px!important;height:36px!important}
- html:not(#_):not(#__) body .ss-tile b{font-size:12.5px!important}@media(max-width:560px){html body .ss-tile{padding-left:4px!important;padding-right:4px!important}html body .ss-tile b{letter-spacing:-.02em!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:manual!important}}
+ html:not(#_):not(#__) body .ss-tile b{font-size:16.2px!important}@media(max-width:560px){html body .ss-tile{padding-left:4px!important;padding-right:4px!important}html body .ss-tile b{letter-spacing:-.02em!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:manual!important}}
  html:not(#_):not(#__) body .demo-bar .top-in{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
  html:not(#_):not(#__) body .demo-bar .top-in>*{flex:none}
  html:not(#_):not(#__) body .demo-bar .top-in::-webkit-scrollbar{display:none}

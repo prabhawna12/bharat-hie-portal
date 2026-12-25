@@ -41,7 +41,7 @@
     if(r.cssRules)fixRules(r.cssRules)}
   }
  }
- function fixSheets(){for(const sh of document.styleSheets){if(done.has(sh))continue;try{fixRules(sh.cssRules);done.add(sh)}catch(e){/* cross-origin font sheets */}}}
+ function fixSheets(){for(const sh of document.styleSheets){if(done.has(sh))continue;try{const on=sh.ownerNode;if((sh.href&&/premium\.css/.test(sh.href))||(on&&on.textContent&&on.textContent.slice(0,40).indexOf('/*pm-keep*/')>=0)){done.add(sh);continue}fixRules(sh.cssRules);done.add(sh)}catch(e){/* cross-origin font sheets */}}}
  function fixEl(el){
   if(el.nodeType!==1)return;
   const list=[el,...el.querySelectorAll('[style],[fill],[stroke],[stop-color]')];
@@ -58,10 +58,12 @@
  const isDark=c=>{if(!c||c[3]<.05)return false;const[h,s,l]=toHsl(c[0],c[1],c[2]);return l<.3};
  const isWhite=c=>c&&c[3]>.05&&toHsl(c[0],c[1],c[2])[2]>.95;
  // Every button is plain: white, dark text, thin grey border. No blue, red or black fills.
+ // Exception: areas styled by the premium design layer (premium.css).
+ const PM_KEEP='.fab-chat,.pm-keep,#gt-root,#pc-root,#pc-modal,.lx-hdr,footer.bf,#services .chip,#services .i1-bar,.hfaq,.bj .chip,.bj-tabs,.lx-panel,.sec .btn.pri';
  function neutralButtons(root){
   const els=root.querySelectorAll?root.querySelectorAll('button,.btn,a.btn,[role="button"],.chip,.dx-tab,.bx-go,.mtab a,.mtab span,.mtab i,.sos-btn'):[];
   for(const el of els){
-   if(el.closest('.fab-chat'))continue;
+   if(el.closest(PM_KEEP))continue;
    const cs=getComputedStyle(el),bg=parse(cs.backgroundColor),fg=parse(cs.color),bd=parse(cs.borderTopColor);
    const fill=isBlue(bg)||isRed(bg)||isDark(bg);
    if(fill){

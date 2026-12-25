@@ -18,9 +18,8 @@
     '[data-a="jump"][data-j="contact"]{display:none!important}',
     ".bf-help,.bf-bt .sp+span{display:none!important}",
     ".bx-k3,#home-stats,.stats{display:none!important}",
-    "#services .sec-h,#services .filters,#lg-mine,.i1-bar{display:none!important}",
     ".hfaq{padding:28px 0 8px}.hfaq h2{margin:4px 0 6px}.hfaq .faq-grp{margin:16px 0 6px;font-size:15px;color:#14213D}",
-    ".hfaq .faq-search{margin:10px 0 4px}",".al-top{padding-top:26px}","@media(max-width:560px){html body .ss-tile b.ss-long{font-size:12px!important}}"
+    ".hfaq .faq-search{margin:10px 0 4px}",".al-top{padding-top:26px}","@media(max-width:560px){html body .ss-tile b.ss-long{font-size:14px!important}}"
   ].join("");
   document.head.appendChild(css);
 
@@ -90,7 +89,7 @@
     var pills = root.querySelectorAll ? root.querySelectorAll(".cn-pill,.pill,.jb-pill,small,span") : [];
     for (var i = 0; i < pills.length; i++) { var tx = pills[i].textContent.trim(); if (/^(?:Demo|DEMO|Demo listing|Demo patient|demo)$/.test(tx)) pills[i].style.display = "none"; }
   }
-  function nbHyphen(root) { var bs = root.querySelectorAll ? root.querySelectorAll(".ss-tile b") : []; for (var i = 0; i < bs.length; i++) { var t = bs[i].textContent; if (/\b[a-zA-Z]-[A-Z]/.test(t)) bs[i].textContent = t = t.replace(/\b([a-zA-Z])-([A-Z])/g, "$1\u2011$2"); if (Math.max.apply(null, t.split(/\s+/).map(function (w) { return w.length; })) >= 13) { bs[i].classList.add("ss-long"); if (window.innerWidth <= 560) bs[i].style.setProperty("font-size", "12px", "important"); } } }
+  function nbHyphen(root) { var bs = root.querySelectorAll ? root.querySelectorAll(".ss-tile b") : []; for (var i = 0; i < bs.length; i++) { var t = bs[i].textContent; if (/\b[a-zA-Z]-[A-Z]/.test(t)) bs[i].textContent = t = t.replace(/\b([a-zA-Z])-([A-Z])/g, "$1\u2011$2"); if (Math.max.apply(null, t.split(/\s+/).map(function (w) { return w.length; })) >= 13) { bs[i].classList.add("ss-long"); if (window.innerWidth <= 560) bs[i].style.setProperty("font-size", "14px", "important"); } } }
   function fix(n) { var v = n.nodeValue; if (!v || !/demo|डेमो|Demonstration data/i.test(v)) return; var o = v; RX.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) n.nodeValue = v; }
 
   var busy = false, queue = [];
@@ -115,14 +114,12 @@
       var svc = R.querySelector("#services"); if (!svc) return h;
       var hmain = svc.parentElement;
       R.querySelectorAll(".bx-k3,.stats").forEach(function (e) { e.remove(); });
-      /* modules: pull the services block (and its wrapper) up, above the rest */
+      var faq = document.createElement("template"); faq.innerHTML = faqHtml();
+      /* modules first: pull the services block (and its wrapper) to the very top */
       var top = document.createElement("div"); top.className = "hgrid al-top"; var inner = document.createElement("div"); inner.className = "hmain"; top.appendChild(inner);
-      inner.appendChild(svc);
+      inner.appendChild(svc); inner.appendChild(faq.content);
       R.insertBefore(top, R.firstChild);
-      /* WHO news + Chief Minister: move up to just below the hero, above the modules */
-      var cm = R.querySelector(".cmb"); if (cm) R.insertBefore(cm, top);
-      var who = R.querySelector(".lx-panel"); if (who) R.insertBefore(who, cm || top);
-      /* hero (PM photo banner) stays at the very top */
+      /* hero (PM photo banner) stays at the very top, above the modules */
       var hero = R.querySelector(".bx-photo"); if (hero) R.insertBefore(hero, R.firstChild);
       if (hmain && !hmain.children.length) { var g = hmain.closest(".hgrid"); if (g && g !== top) g.remove(); }
       return tpl.innerHTML;

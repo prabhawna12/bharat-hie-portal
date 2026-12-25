@@ -111,8 +111,14 @@
 
   /* home page: saved & recently used services */
   function homeRows() {
-    /* "My services" / "Recently used" rows removed — show the service icons directly */
-    var box = document.getElementById("lg-mine"); if (box) box.remove();
+    var svcEl = document.getElementById("services"); if (!svcEl) return;
+    var f = favs(), r = (store("bh-recent") || []).filter(function (k) { return f.indexOf(k) < 0; }).slice(0, 6), box = document.getElementById("lg-mine");
+    if (!f.length && !r.length) { if (box) box.remove(); return; }
+    var sig = f.join() + "|" + r.join(); if (box && box.getAttribute("data-sig") === sig) return;
+    var chip = function (k) { return '<button type="button" class="lg-svc" data-a="svc-pick" data-s="' + k + '">' + es(sname(k)) + "</button>"; };
+    var h = (f.length ? '<div><span class="lg-eye">⭐ My services</span>' + f.map(chip).join("") + "</div>" : "") + (r.length ? '<div><span class="lg-eye">🕘 Recently used</span>' + r.map(chip).join("") + "</div>" : "");
+    if (!box) { box = document.createElement("section"); box.id = "lg-mine"; box.className = "lg-mine"; svcEl.parentElement.insertBefore(box, svcEl); }
+    box.setAttribute("data-sig", sig); box.innerHTML = h;
   }
 
   var tm = null;

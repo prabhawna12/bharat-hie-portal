@@ -1,9 +1,0 @@
-{
-  "_note": "DLT template IDs must be registered with your telecom operator's DLT portal by the principal entity. Values marked PENDING_DLT_REGISTRATION are placeholders; the HTTP gateway refuses to send them. Variables use the DLT {#var#} convention and are filled in order.",
-  "OTP_LOGIN": { "dltTemplateId": "PENDING_DLT_REGISTRATION", "category": "OTP", "text": "{#var#} is your Bharat HIE Pharmacy login OTP. Valid for {#var#} minutes. Do not share it with anyone.", "vars": ["code", "ttl"] },
-  "RX_RECEIVED": { "dltTemplateId": "PENDING_DLT_REGISTRATION", "category": "TRANSACTIONAL", "text": "Your prescription {#var#} has been sent to {#var#}. Track it in the Bharat HIE Pharmacy app.", "vars": ["orderNumber", "pharmacy"] },
-  "ORDER_STATUS": { "dltTemplateId": "PENDING_DLT_REGISTRATION", "category": "TRANSACTIONAL", "text": "Medicine order {#var#} status: {#var#}. {#var#}", "vars": ["orderNumber", "status", "note"] },
-  "REFILL_REMINDER": { "dltTemplateId": "PENDING_DLT_REGISTRATION", "category": "TRANSACTIONAL", "text": "Reminder: your medicine {#var#} may run out by {#var#}. Please consult your doctor or reorder from your pharmacy.", "vars": ["medicine", "date"] },
-  "EXPIRY_ALERT": { "dltTemplateId": "PENDING_DLT_REGISTRATION", "category": "TRANSACTIONAL", "text": "Stock alert: batch {#var#} of {#var#} expires on {#var#} ({#var#} units).", "vars": ["batch", "medicine", "date", "qty"] },
-  "LOW_STOCK": { "dltTemplateId": "PENDING_DLT_REGISTRATION", "category": "TRANSACTIONAL", "text": "Low stock: {#var#} has {#var#} units left (minimum {#var#}).", "vars": ["medicine", "qty", "min"] }
-}
