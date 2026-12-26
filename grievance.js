@@ -214,7 +214,7 @@
     }
   }
 
-  function mount(){ fab(); headBtn(); }
+  function mount(){ headBtn(); }  /* floating FAB removed — launched from the header button */
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
   // guard: re-add the header button if the header re-renders

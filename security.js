@@ -70,7 +70,7 @@
     else txt.appendChild(d);
   }
 
-  function mount() { bar(); heroBadge(); footerLine(); badge(); }
+  function mount() { bar(); heroBadge(); footerLine(); }  /* bottom-left badge removed — shown in hero + bar instead */
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
