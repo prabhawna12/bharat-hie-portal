@@ -74,6 +74,8 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
-  // guard: re-add the bar/footer line if a re-render removes them
-  var n = 0, iv = setInterval(function () { mount(); if (++n > 20) clearInterval(iv); }, 1500);
+  // persistent guard: re-add elements whenever the SPA re-renders (debounced)
+  var sched = null;
+  function ensure() { if (sched) return; sched = setTimeout(function () { sched = null; mount(); }, 200); }
+  if (document.body) new MutationObserver(ensure).observe(document.body, { childList: true, subtree: true });
 })();

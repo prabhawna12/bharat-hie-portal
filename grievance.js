@@ -217,8 +217,10 @@
   function mount(){ headBtn(); }  /* floating FAB removed — launched from the header button */
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
-  // guard: re-add the header button if the header re-renders
-  var _n=0, _iv=setInterval(function(){ headBtn(); if(++_n>20) clearInterval(_iv); }, 1500);
+  // persistent guard: re-add the header button whenever the SPA re-renders
+  var _sched=null;
+  function _ensure(){ if(_sched) return; _sched=setTimeout(function(){ _sched=null; headBtn(); }, 200); }
+  if(document.body) new MutationObserver(_ensure).observe(document.body, { childList:true, subtree:true });
 
   // optional global hooks
   window.openGrievance = open;
