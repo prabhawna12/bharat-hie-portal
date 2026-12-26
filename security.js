@@ -57,7 +57,20 @@
     });
   }
 
-  function mount() { bar(); footerLine(); badge(); }
+  function heroBadge() {
+    var txt = document.querySelector(".bx-txt");
+    if (!txt || txt.querySelector(".bchain-hero")) return;
+    var d = document.createElement("div");
+    d.className = "bchain-hero";
+    d.innerHTML = SHIELD +
+      '<span><b>Blockchain-based secure data system</b>' +
+      '<small>Every health record is encrypted, tamper-proof &amp; auditable.</small></span>';
+    var lead = txt.querySelector(".bx-lead");
+    if (lead) lead.insertAdjacentElement("afterend", d);
+    else txt.appendChild(d);
+  }
+
+  function mount() { bar(); heroBadge(); footerLine(); badge(); }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();

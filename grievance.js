@@ -193,22 +193,32 @@
     b.addEventListener("click", open);
     document.body.appendChild(b);
   }
-  // header nav link, placed next to "More"
-  function navLink(){
+  // header grievance button — always visible (right side of the logo row),
+  // plus a copy next to "More" in the desktop top-nav when that nav shows.
+  function headBtn(){
+    var main=document.querySelector(".lx-main");
+    if(main && !main.querySelector(".grv-headbtn")){
+      var b=document.createElement("button");
+      b.className="grv-headbtn"; b.type="button";
+      b.innerHTML='<span aria-hidden="true">📣</span> Grievances';
+      b.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); open(); });
+      main.appendChild(b);
+    }
     var row=document.querySelector("nav.lx-nav");
-    if(!row || row.querySelector(".grv-navbtn")) return;
-    var b=document.createElement("button");
-    b.className="grv-navbtn"; b.type="button"; b.textContent="Grievances";
-    b.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); open(); });
-    var more=row.querySelector(".lx-more");
-    if(more) row.insertBefore(b, more); else row.appendChild(b);
+    if(row && !row.querySelector(".grv-navbtn")){
+      var n=document.createElement("button");
+      n.className="grv-navbtn"; n.type="button"; n.textContent="Grievances";
+      n.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); open(); });
+      var more=row.querySelector(".lx-more");
+      if(more) row.insertBefore(n, more); else row.appendChild(n);
+    }
   }
 
-  function mount(){ fab(); navLink(); }
+  function mount(){ fab(); headBtn(); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
-  // guard: re-add the nav link if the header re-renders
-  var _n=0, _iv=setInterval(function(){ navLink(); if(++_n>20) clearInterval(_iv); }, 1500);
+  // guard: re-add the header button if the header re-renders
+  var _n=0, _iv=setInterval(function(){ headBtn(); if(++_n>20) clearInterval(_iv); }, 1500);
 
   // optional global hooks
   window.openGrievance = open;
