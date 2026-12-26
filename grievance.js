@@ -7,7 +7,7 @@
   if (window.__grvLoaded) return; window.__grvLoaded = true;
 
   var LS = "bhx-grievances";
-  var STATES = ["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman & Nicobar Islands","Chandigarh","Dadra & Nagar Haveli and Daman & Diu","Delhi","Jammu & Kashmir","Ladakh","Lakshadweep","Puducherry"];
+  var STATES = ["India (National)","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman & Nicobar Islands","Chandigarh","Dadra & Nagar Haveli and Daman & Diu","Delhi","Jammu & Kashmir","Ladakh","Lakshadweep","Puducherry"];
 
   var CATS = ["Hospital / Clinic","Doctor / Staff","Pharmacy / Medicines","Pathology Lab","Ambulance (108)","Health Scheme (Ayushman/Jan Aushadhi)","ABHA / Records","Other"];
 
@@ -24,6 +24,12 @@
 
   // Per-state voice packs (Marathi provided for Maharashtra). Add more states later.
   var VOICE = {
+    "India (National)": [
+      "audio/grievance/national/1-acknowledgement.mp3",
+      "audio/grievance/national/2-status-update.mp3",
+      "audio/grievance/national/3-escalation.mp3",
+      "audio/grievance/national/4-resolution.mp3"
+    ],
     "Maharashtra": [
       "audio/grievance/mr/1-acknowledgement.mp3",
       "audio/grievance/mr/2-status-update.mp3",
@@ -31,7 +37,7 @@
       "audio/grievance/mr/4-resolution.mp3"
     ]
   };
-  var VOICE_LANG = { "Maharashtra": "Marathi" };
+  var VOICE_LANG = { "India (National)": "Hindi", "Maharashtra": "Marathi" };
 
   function load(){ try { return JSON.parse(localStorage.getItem(LS)) || []; } catch(e){ return []; } }
   function save(a){ try { localStorage.setItem(LS, JSON.stringify(a)); } catch(e){} }
@@ -151,7 +157,7 @@
         '<div class="grv-meta">'+esc(g.subject||g.cat)+' &middot; '+esc(g.cat)+' &middot; '+esc(g.state)+(g.district?(" / "+esc(g.district)):"")+' &middot; '+fmt(g.createdAt)+'</div></div>'+
       (hasVoice
         ? '<div class="grv-voicehint">🔊 Voice guidance is available in <b>'+esc(lang)+'</b> for '+esc(g.state)+'. Each stage plays an audio update.</div>'
-        : '<div class="grv-voicehint">Voice guidance is currently available for Maharashtra (Marathi). Shown as text for '+esc(g.state)+'.</div>')+
+        : '<div class="grv-voicehint">Voice guidance is available for India (Hindi) and Maharashtra (Marathi). Shown as text for '+esc(g.state)+'.</div>')+
       '<ul class="grv-steps">'+steps+'</ul>'+
       '<div class="grv-btns">'+
         '<button class="grv-btn sec" id="grv-back">My grievances</button>'+
@@ -187,8 +193,22 @@
     b.addEventListener("click", open);
     document.body.appendChild(b);
   }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", fab);
-  else fab();
+  // header nav link, placed next to "More"
+  function navLink(){
+    var row=document.querySelector("nav.lx-nav");
+    if(!row || row.querySelector(".grv-navbtn")) return;
+    var b=document.createElement("button");
+    b.className="grv-navbtn"; b.type="button"; b.textContent="Grievances";
+    b.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); open(); });
+    var more=row.querySelector(".lx-more");
+    if(more) row.insertBefore(b, more); else row.appendChild(b);
+  }
+
+  function mount(){ fab(); navLink(); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", mount);
+  else mount();
+  // guard: re-add the nav link if the header re-renders
+  var _n=0, _iv=setInterval(function(){ navLink(); if(++_n>20) clearInterval(_iv); }, 1500);
 
   // optional global hooks
   window.openGrievance = open;
